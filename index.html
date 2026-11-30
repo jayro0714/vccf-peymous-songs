@@ -8403,7 +8403,7 @@ Pafollow nadin sa page "Jayro Chords" for more updates 😊`;
       if (!chordsElement) return;
 
       chordsElement.textContent = "";
-      const sectionPattern = /^.+:$/;
+      const sectionPattern = /^[^:\n]+:\s*(?:\([^()\n]*\))?$/;
       String(transposed).split("\n").forEach(function(line, index, lines) {
         if (sectionPattern.test(line.trim())) {
           const label = document.createElement("span");

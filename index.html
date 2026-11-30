@@ -3822,28 +3822,48 @@
     .song-search-container { width: 100%; }
     #songSearch { min-height: 44px; padding: 0 13px; }
     .song-reader-body { display: flex; flex-direction: column; gap: 0; width: min(100%, 1020px); margin: 0 auto; padding: 0 24px; }
-    #songTitle { margin: 22px 0 16px; color: var(--jc-text); font-size: clamp(34px, 4vw, 50px); font-weight: 750; letter-spacing: -.05em; line-height: 1.05; text-align: left; }
+    #songTitle {
+      margin: 18px 0 13px;
+      color: var(--jc-text);
+      font-size: clamp(30px, 3.5vw, 46px);
+      font-weight: 750;
+      letter-spacing: -.05em;
+      line-height: 1.08;
+      text-align: left;
+      text-wrap: balance;
+    }
     #setlistPlaybackControls { position: sticky; top: 82px; z-index: 20; justify-content: flex-start; gap: 8px; min-height: 54px; margin: 0 0 18px; padding: 8px; }
     #setlistPlaybackControls button { min-height: 40px; }
     #setlistPlaybackStatus { flex: 1 1 auto; text-align: center; }
     .transpose {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 12px;
       width: fit-content;
       max-width: 100%;
       min-height: 58px;
-      margin: 0 0 18px;
+      margin: 0 0 14px;
       padding: 8px 12px;
       border: 1px solid var(--jc-border);
       border-radius: 10px;
       background: var(--jc-surface);
       box-shadow: none;
     }
-    .transpose span { color: var(--jc-muted); font-size: 13px; font-weight: 700; }
+    .transpose-key {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      padding-right: 12px;
+      border-right: 1px solid var(--jc-border);
+      white-space: nowrap;
+    }
+    .transpose-key span, .transpose-label { color: var(--jc-muted); font-size: 13px; font-weight: 700; }
+    .transpose-key strong { color: var(--jc-text); font-size: 17px; }
+    .transpose-key small { color: var(--jc-muted); font-size: 10px; font-weight: 500; }
     .transpose output { min-width: 96px; color: var(--jc-text); font-size: 13px; font-variant-numeric: tabular-nums; text-align: center; }
+    .transpose-actions { display: flex; align-items: center; gap: 7px; }
     .transpose button { width: auto; min-width: 42px; min-height: 42px; padding: 0 12px; }
-    .transpose button[onclick="resetTranspose()"] { min-width: 68px; }
+    .transpose-actions button[onclick="resetTranspose()"] { min-width: 68px; }
     #chords {
       width: 100%;
       max-width: 920px;
@@ -4172,6 +4192,60 @@
     @media (prefers-reduced-motion: reduce) {
       #homePrimaryNav a, #songs .song, #songs .view-chords-button { transition: none; }
     }
+  @media (max-width: 600px) {
+    #songPage .song-reader-body { padding-inline: 14px; }
+    #songPage #songTitle {
+      margin: 14px 0 10px;
+      font-size: 24px;
+      line-height: 1.12;
+    }
+    #songPage .transpose {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-areas: "key actions" "status actions" "label actions";
+      align-items: center;
+      justify-items: start;
+      gap: 2px 10px;
+      width: 100%;
+      min-height: 0;
+      margin-bottom: 10px;
+      padding: 8px 10px;
+    }
+    #songPage .transpose-key {
+      grid-area: key;
+      gap: 5px;
+      padding: 0;
+      border: 0;
+    }
+    #songPage .transpose-key span { font-size: 11px; }
+    #songPage .transpose-key strong { font-size: 15px; }
+    #songPage .transpose-label { grid-area: label; font-size: 11px; }
+    #songPage .transpose output {
+      grid-area: status;
+      min-width: 0;
+      font-size: 12px;
+      text-align: left;
+    }
+    #songPage .transpose-actions {
+      grid-area: actions;
+      gap: 5px;
+    }
+    #songPage .transpose-actions button { min-width: 40px; min-height: 40px; padding: 0 9px; }
+    #songPage .transpose-actions button[onclick="resetTranspose()"] { min-width: 58px; }
+    #songPage #chords {
+      margin-bottom: 14px;
+      padding: 14px 13px;
+      font-size: 15px;
+      line-height: 1.5;
+    }
+    #songPage .song-feedback { margin-top: 0; }
+  }
+
+  @media (min-width: 601px) and (max-width: 900px) {
+    #songPage #songTitle { font-size: 34px; }
+    #songPage .transpose { flex-wrap: wrap; gap: 9px; }
+    #songPage #chords { padding: 21px; line-height: 1.7; }
+  }
 </style>
 
 
@@ -4813,28 +4887,18 @@
 
 
     <div class="transpose">
-
-      <span>
-        Transpose
-      </span>
+      <div class="transpose-key" aria-label="Current song key">
+        <span>Key</span>
+        <strong id="songCurrentKey">—</strong>
+        <small id="songKeyDetails"></small>
+      </div>
+      <span class="transpose-label">Transpose</span>
       <output id="transposeStatus" aria-live="polite">Original key</output>
-
-      <button
-        type="button"
-        onclick="transposeDown()"
-      >
-        −
-      </button>
-
-      <button
-        type="button"
-        onclick="transposeUp()"
-      >
-        +
-      </button>
-
-      <button id="transposeResetButton" type="button" onclick="resetTranspose()">Reset</button>
-
+      <div class="transpose-actions">
+        <button type="button" onclick="transposeDown()" aria-label="Transpose down">−</button>
+        <button type="button" onclick="transposeUp()" aria-label="Transpose up">+</button>
+        <button id="transposeResetButton" type="button" onclick="resetTranspose()">Reset</button>
+      </div>
     </div>
 
 
@@ -8403,8 +8467,26 @@ Pafollow nadin sa page "Jayro Chords" for more updates 😊`;
       if (!chordsElement) return;
 
       chordsElement.textContent = "";
+      const keyLineIndex = String(transposed).split("\n").findIndex(function(line) {
+        return /^\s*Key:\s*([A-G](?:#|b)?)(?:\s|$)/i.test(line);
+      });
+      const chordLines = String(transposed).split("\n");
+      let keyDetailsLine = "";
+      const currentKey = document.getElementById("songCurrentKey");
+      const keyDetails = document.getElementById("songKeyDetails");
+      if (currentKey) {
+        const keyMatch = keyLineIndex >= 0
+          ? chordLines[keyLineIndex].match(/^\s*Key:\s*([A-G](?:#|b)?)(.*)$/i)
+          : null;
+        currentKey.textContent = keyMatch ? keyMatch[1] : "—";
+        keyDetailsLine = keyMatch ? keyMatch[2].trim() : "";
+        if (keyDetails) keyDetails.textContent = keyDetailsLine;
+      }
+      if (keyLineIndex >= 0) chordLines.splice(keyLineIndex, 1);
+      if (keyDetailsLine) chordLines.splice(keyLineIndex < 0 ? 0 : keyLineIndex, 0, keyDetailsLine);
+      while (chordLines.length && !chordLines[0].trim()) chordLines.shift();
       const sectionPattern = /^[^:\n]+:\s*(?:\([^()\n]*\))?$/;
-      String(transposed).split("\n").forEach(function(line, index, lines) {
+      chordLines.forEach(function(line, index, lines) {
         if (sectionPattern.test(line.trim())) {
           const label = document.createElement("span");
           label.className = "chord-section-label";

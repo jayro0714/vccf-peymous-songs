@@ -865,6 +865,50 @@
       .admin-setlists-table tbody tr:last-child td { border-bottom: 0; }
     }
 
+    .song-alphabet .christmas-alphabet-filter {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 36px;
+      min-width: 36px;
+      height: 32px;
+      padding: 5px;
+      overflow: hidden;
+      border: 1px solid #b94a52;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #7d1f2c, #aa3340 58%, #713047);
+      box-shadow: 0 2px 8px rgba(106, 20, 34, .28);
+      vertical-align: middle;
+    }
+    .song-alphabet .christmas-alphabet-filter::before {
+      position: absolute;
+      inset: -20% auto -20% -70%;
+      width: 44%;
+      content: "";
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,.72), transparent);
+      transform: skewX(-22deg);
+      animation: christmasShine 2.8s ease-in-out infinite;
+      pointer-events: none;
+    }
+    @keyframes christmasShine {
+      0%, 62% { left: -70%; opacity: 0; }
+      72% { opacity: .9; }
+      100% { left: 135%; opacity: 0; }
+    }
+    .song-alphabet .christmas-alphabet-filter:hover,
+    .song-alphabet .christmas-alphabet-filter:focus-visible,
+    .song-alphabet .christmas-alphabet-filter[aria-pressed="true"] {
+      border-color: #f0cd82;
+      box-shadow: 0 0 0 2px rgba(240, 205, 130, .2), 0 3px 9px rgba(106, 20, 34, .3);
+      outline: none;
+    }
+    .christmas-filter-icon { position: relative; z-index: 1; width: 21px; height: 21px; flex: 0 0 21px; }
+    @media (prefers-reduced-motion: reduce) {
+      .song-alphabet .christmas-alphabet-filter::before { animation: none; }
+    }
+    body.light-mode .song-alphabet .christmas-alphabet-filter { color: #fffaf5 !important; }
+
     .song-alphabet {
       display: flex;
       align-items: center;
@@ -3095,6 +3139,7 @@
     }
     .song-alphabet button:hover { background: var(--jc-surface-soft); color: var(--jc-text); }
     .song-alphabet button.active { background: var(--jc-accent); border-color: var(--jc-accent); color: #fff; }
+    .song-alphabet button.christmas-alphabet-filter { width: 36px; min-width: 36px; height: 32px; min-height: 32px; padding: 3px; flex: 0 0 36px; }
     #message { margin: 20px 0; padding: 16px; color: var(--jc-muted); }
 
     #setlistsPanel, #setlistPlaybackControls {
@@ -7829,7 +7874,19 @@ Pafollow nadin sa page "Jayro Chords" for more updates 😊`;
     }
 
     let selectedHomeLetter = "ALL";
+    let selectedHomeChristmas = false;
     let selectedAdminSongLetter = "ALL";
+    const CHRISTMAS_SONG_NAMES = new Set([
+      "Away in a Manger - Rosemary Siemens",
+      "Silent Night - Satb Choir",
+      "What Child is This? - Josh Groban"
+    ]);
+
+    function filterSongsByChristmas(list) {
+      return (list || []).filter(function(song) {
+        return CHRISTMAS_SONG_NAMES.has(String(song && song.name || "").trim());
+      });
+    }
 
     function buildSongAlphabet(containerId, activeLetter, onSelect) {
       const container = document.getElementById(containerId);
@@ -7846,6 +7903,29 @@ Pafollow nadin sa page "Jayro Chords" for more updates 😊`;
         });
         container.appendChild(button);
       });
+
+      if (containerId === "homeSongAlphabet") {
+        const christmasFilter = document.createElement("button");
+        christmasFilter.id = "homeChristmasFilter";
+        christmasFilter.type = "button";
+        christmasFilter.className = "christmas-alphabet-filter";
+        christmasFilter.innerHTML = '<svg class="christmas-filter-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 16.4C6.5 9.2 11.6 4.1 19.7 2.5c-1.6 4.1-.7 8.3 2 11.2L4 16.4Z" fill="#d9404b"/><path d="M2.2 16.1c5.8-.9 12.4-2.1 19.8-2.7l1.2 4.2c-7.5.4-14.2 1.6-19.8 3.2l-1.2-4.7Z" fill="#fff7ed"/><circle cx="19.5" cy="3.1" r="2.4" fill="#fff7ed"/></svg>';
+        christmasFilter.setAttribute("aria-pressed", selectedHomeChristmas ? "true" : "false");
+        christmasFilter.setAttribute("aria-label", "Christmas songs (3 songs)");
+        christmasFilter.setAttribute("title", "Christmas Songs (3 songs)");
+        christmasFilter.addEventListener("click", function() {
+          selectedHomeChristmas = !selectedHomeChristmas;
+          selectedHomeLetter = "ALL";
+          refreshHomeAlphabet();
+          const searchInput = document.getElementById("search");
+          if (searchInput && searchInput.value.trim()) {
+            searchInput.dispatchEvent(new Event("input", { bubbles: true }));
+          } else {
+            displaySongs(songs);
+          }
+        });
+        container.appendChild(christmasFilter);
+      }
     }
 
     function filterSongsByLetter(list, letter) {
@@ -7893,7 +7973,8 @@ Pafollow nadin sa page "Jayro Chords" for more updates 😊`;
           "message"
         );
 
-      list = filterSongsByLetter(list || [], selectedHomeLetter);
+      list = selectedHomeChristmas ? filterSongsByChristmas(list || []) : (list || []);
+      list = filterSongsByLetter(list, selectedHomeLetter);
       container.innerHTML =
         "";
 
@@ -7902,7 +7983,7 @@ Pafollow nadin sa page "Jayro Chords" for more updates 😊`;
       if (resultCount) resultCount.textContent = list.length + (list.length === 1 ? " song" : " songs");
       if (clearFiltersButton) {
         const searchInput = document.getElementById("search");
-        const hasFilters = selectedHomeLetter !== "ALL" || !!(searchInput && searchInput.value.trim());
+        const hasFilters = selectedHomeLetter !== "ALL" || selectedHomeChristmas || !!(searchInput && searchInput.value.trim());
         clearFiltersButton.style.display = hasFilters ? "inline-flex" : "none";
       }
 
@@ -8075,6 +8156,7 @@ Pafollow nadin sa page "Jayro Chords" for more updates 😊`;
         const searchInput = document.getElementById("search");
         if (searchInput) searchInput.value = "";
         selectedHomeLetter = "ALL";
+        selectedHomeChristmas = false;
         refreshHomeAlphabet();
         displaySongs(songs);
         if (searchInput) searchInput.focus();

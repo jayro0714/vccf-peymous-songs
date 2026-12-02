@@ -874,7 +874,7 @@
       min-width: 36px;
       height: 32px;
       padding: 5px;
-      overflow: hidden;
+      overflow: visible;
       border: 1px solid #b94a52;
       border-radius: 8px;
       background: linear-gradient(135deg, #7d1f2c, #aa3340 58%, #713047);
@@ -883,13 +883,48 @@
     }
     .song-alphabet .christmas-alphabet-filter::before {
       position: absolute;
-      inset: -20% auto -20% -70%;
+      inset: 0 auto 0 -70%;
       width: 44%;
       content: "";
       background: linear-gradient(90deg, transparent, rgba(255,255,255,.72), transparent);
+      clip-path: inset(0 round 7px);
       transform: skewX(-22deg);
       animation: christmasShine 2.8s ease-in-out infinite;
       pointer-events: none;
+    }
+    .song-alphabet .christmas-alphabet-filter::after {
+      position: absolute;
+      top: -7px;
+      right: -4px;
+      z-index: 3;
+      content: "✧";
+      color: #e4fbff;
+      font-size: 10px;
+      line-height: 1;
+      text-shadow: 0 0 5px #8ee8ff;
+      animation: christmasTwinkle 2.2s ease-in-out infinite;
+      pointer-events: none;
+    }
+    .christmas-ice-crystals { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+    .christmas-ice-crystal {
+      position: absolute;
+      width: 8px;
+      height: 8px;
+      overflow: visible;
+      color: #e2fbff;
+      opacity: .8;
+      filter: drop-shadow(0 0 2px rgba(142, 232, 255, .9));
+      animation: christmasIceCrystal 2.6s ease-in-out infinite;
+    }
+    .christmas-ice-crystal:first-child { top: 1px; left: 1px; }
+    .christmas-ice-crystal:last-child { right: 1px; bottom: 1px; width: 7px; height: 7px; animation-delay: 1.3s; }
+    @keyframes christmasIceCrystal {
+      0%, 100% { opacity: .45; transform: rotate(-12deg) scale(.78); }
+      50% { opacity: 1; transform: rotate(24deg) scale(1.08); }
+    }
+    @keyframes christmasTwinkle {
+      0%, 100% { opacity: .45; transform: scale(.8) rotate(-12deg); }
+      50% { opacity: 1; transform: scale(1.15) rotate(12deg); }
     }
     @keyframes christmasShine {
       0%, 62% { left: -70%; opacity: 0; }
@@ -905,7 +940,9 @@
     }
     .christmas-filter-icon { position: relative; z-index: 1; width: 21px; height: 21px; flex: 0 0 21px; }
     @media (prefers-reduced-motion: reduce) {
-      .song-alphabet .christmas-alphabet-filter::before { animation: none; }
+      .song-alphabet .christmas-alphabet-filter::before,
+      .song-alphabet .christmas-alphabet-filter::after,
+      .christmas-ice-crystal { animation: none; }
     }
     body.light-mode .song-alphabet .christmas-alphabet-filter { color: #fffaf5 !important; }
 
@@ -7909,7 +7946,7 @@ Pafollow nadin sa page "Jayro Chords" for more updates 😊`;
         christmasFilter.id = "homeChristmasFilter";
         christmasFilter.type = "button";
         christmasFilter.className = "christmas-alphabet-filter";
-        christmasFilter.innerHTML = '<svg class="christmas-filter-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 16.4C6.5 9.2 11.6 4.1 19.7 2.5c-1.6 4.1-.7 8.3 2 11.2L4 16.4Z" fill="#d9404b"/><path d="M2.2 16.1c5.8-.9 12.4-2.1 19.8-2.7l1.2 4.2c-7.5.4-14.2 1.6-19.8 3.2l-1.2-4.7Z" fill="#fff7ed"/><circle cx="19.5" cy="3.1" r="2.4" fill="#fff7ed"/></svg>';
+        christmasFilter.innerHTML = '<svg class="christmas-filter-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 16.4C6.5 9.2 11.6 4.1 19.7 2.5c-1.6 4.1-.7 8.3 2 11.2L4 16.4Z" fill="#d9404b"/><path d="M2.2 16.1c5.8-.9 12.4-2.1 19.8-2.7l1.2 4.2c-7.5.4-14.2 1.6-19.8 3.2l-1.2-4.7Z" fill="#fff7ed"/><circle cx="19.5" cy="3.1" r="2.4" fill="#fff7ed"/></svg><span class="christmas-ice-crystals" aria-hidden="true"><svg class="christmas-ice-crystal" viewBox="0 0 16 16"><path d="M8 1v14M2 4.5l12 7M14 4.5l-12 7M8 1 6 3M8 1l2 2M8 15l-2-2M8 15l2-2M2 4.5l2 .2M2 4.5l.5 2M14 4.5l-2 .2M14 4.5l-.5 2M2 11.5l2-.2M2 11.5l.5-2M14 11.5l-2-.2M14 11.5l-.5-2" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="christmas-ice-crystal" viewBox="0 0 16 16"><path d="M8 1v14M2 4.5l12 7M14 4.5l-12 7M8 1 6 3M8 1l2 2M8 15l-2-2M8 15l2-2M2 4.5l2 .2M2 4.5l.5 2M14 4.5l-2 .2M14 4.5l-.5 2M2 11.5l2-.2M2 11.5l.5-2M14 11.5l-2-.2M14 11.5l-.5-2" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/></svg></span>';
         christmasFilter.setAttribute("aria-pressed", selectedHomeChristmas ? "true" : "false");
         christmasFilter.setAttribute("aria-label", "Christmas songs (3 songs)");
         christmasFilter.setAttribute("title", "Christmas Songs (3 songs)");

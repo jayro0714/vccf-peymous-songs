@@ -881,17 +881,6 @@
       box-shadow: 0 2px 8px rgba(106, 20, 34, .28);
       vertical-align: middle;
     }
-    .song-alphabet .christmas-alphabet-filter::before {
-      position: absolute;
-      inset: 0 auto 0 -70%;
-      width: 44%;
-      content: "";
-      background: linear-gradient(90deg, transparent, rgba(255,255,255,.72), transparent);
-      clip-path: inset(0 round 7px);
-      transform: skewX(-22deg);
-      animation: christmasShine 2.8s ease-in-out infinite;
-      pointer-events: none;
-    }
     .song-alphabet .christmas-alphabet-filter::after {
       position: absolute;
       top: -7px;
@@ -926,11 +915,6 @@
       0%, 100% { opacity: .45; transform: scale(.8) rotate(-12deg); }
       50% { opacity: 1; transform: scale(1.15) rotate(12deg); }
     }
-    @keyframes christmasShine {
-      0%, 62% { left: -70%; opacity: 0; }
-      72% { opacity: .9; }
-      100% { left: 135%; opacity: 0; }
-    }
     .song-alphabet .christmas-alphabet-filter:hover,
     .song-alphabet .christmas-alphabet-filter:focus-visible,
     .song-alphabet .christmas-alphabet-filter[aria-pressed="true"] {
@@ -940,7 +924,6 @@
     }
     .christmas-filter-icon { position: relative; z-index: 1; width: 21px; height: 21px; flex: 0 0 21px; }
     @media (prefers-reduced-motion: reduce) {
-      .song-alphabet .christmas-alphabet-filter::before,
       .song-alphabet .christmas-alphabet-filter::after,
       .christmas-ice-crystal { animation: none; }
     }

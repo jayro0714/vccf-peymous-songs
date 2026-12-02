@@ -865,6 +865,58 @@
       .admin-setlists-table tbody tr:last-child td { border-bottom: 0; }
     }
 
+    .home-seasonal-filter-bar {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin: 0 0 10px;
+    }
+    .home-christmas-filter {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 42px;
+      padding: 7px 13px;
+      border: 1px solid #b94a52;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #7d1f2c, #aa3340 58%, #713047);
+      color: #fff8f1;
+      font: inherit;
+      font-size: 13px;
+      font-weight: 750;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(106, 20, 34, .25);
+      transition: transform .15s ease, box-shadow .15s ease, border-color .15s ease;
+    }
+    .home-christmas-filter:hover, .home-christmas-filter:focus-visible {
+      transform: translateY(-1px);
+      border-color: #efc66c;
+      box-shadow: 0 0 0 3px rgba(239, 198, 108, .18), 0 6px 16px rgba(106, 20, 34, .3);
+      outline: none;
+    }
+    .home-christmas-filter[aria-pressed="true"] {
+      border-color: #f0cd82;
+      background: linear-gradient(135deg, #a12635, #c44a46 58%, #87334a);
+      box-shadow: 0 0 0 3px rgba(240, 205, 130, .2), 0 5px 15px rgba(106, 20, 34, .32);
+    }
+    .christmas-filter-icon { width: 21px; height: 21px; flex: 0 0 21px; }
+    .christmas-filter-count {
+      display: inline-grid;
+      place-items: center;
+      min-width: 21px;
+      height: 21px;
+      padding: 0 5px;
+      border: 1px solid rgba(255,255,255,.35);
+      border-radius: 999px;
+      background: rgba(255,255,255,.14);
+      font-size: 11px;
+    }
+    .home-seasonal-filter-hint { color: #9fb3c9; font-size: 12px; }
+    body.light-mode .home-christmas-filter { color: #fffaf5 !important; }
+    body.light-mode .home-seasonal-filter-hint { color: #66788d !important; }
+
     .song-alphabet {
       display: flex;
       align-items: center;
@@ -3602,10 +3654,11 @@
     #libraryView .home-sidebar:has(#siteNoteDisplay:empty) { display: none; }
     #libraryView .home-layout:has(#siteNoteDisplay:empty) { grid-template-columns: minmax(0, 1fr); }
     #libraryView .home-main > .home-search { order: 1; }
-    #libraryView .home-main > #homeSongAlphabet { order: 2; }
-    #libraryView .home-main > .library-result-bar { order: 3; }
-    #libraryView .home-main > #songs { order: 4; }
-    #libraryView .home-main > #message { order: 5; }
+    #libraryView .home-main > #homeChristmasFilterBar { order: 2; }
+    #libraryView .home-main > #homeSongAlphabet { order: 3; }
+    #libraryView .home-main > .library-result-bar { order: 4; }
+    #libraryView .home-main > #songs { order: 5; }
+    #libraryView .home-main > #message { order: 6; }
     .home-main-heading {
       display: flex;
       justify-content: space-between;
@@ -4764,6 +4817,19 @@
           >
             Search
           </button>
+        </div>
+
+        <div id="homeChristmasFilterBar" class="home-seasonal-filter-bar">
+          <button id="homeChristmasFilter" class="home-christmas-filter" type="button" aria-pressed="false" aria-label="Show Christmas songs">
+            <svg class="christmas-filter-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path d="M4 16.4C6.5 9.2 11.6 4.1 19.7 2.5c-1.6 4.1-.7 8.3 2 11.2L4 16.4Z" fill="#d9404b"/>
+              <path d="M2.2 16.1c5.8-.9 12.4-2.1 19.8-2.7l1.2 4.2c-7.5.4-14.2 1.6-19.8 3.2l-1.2-4.7Z" fill="#fff7ed"/>
+              <circle cx="19.5" cy="3.1" r="2.4" fill="#fff7ed"/>
+            </svg>
+            <span>Christmas Songs</span>
+            <span class="christmas-filter-count" aria-hidden="true">3</span>
+          </button>
+          <span class="home-seasonal-filter-hint">Seasonal worship songs</span>
         </div>
 
         <div id="homeSongAlphabet" class="song-alphabet" aria-label="Filter songs by first letter"></div>
@@ -7829,7 +7895,26 @@ Pafollow nadin sa page "Jayro Chords" for more updates 😊`;
     }
 
     let selectedHomeLetter = "ALL";
+    let selectedHomeChristmas = false;
     let selectedAdminSongLetter = "ALL";
+    const CHRISTMAS_SONG_NAMES = new Set([
+      "Away in a Manger - Rosemary Siemens",
+      "Silent Night - Satb Choir",
+      "What Child is This? - Josh Groban"
+    ]);
+
+    function filterSongsByChristmas(list) {
+      return (list || []).filter(function(song) {
+        return CHRISTMAS_SONG_NAMES.has(String(song && song.name || "").trim());
+      });
+    }
+
+    function refreshChristmasFilter() {
+      const button = document.getElementById("homeChristmasFilter");
+      if (!button) return;
+      button.setAttribute("aria-pressed", selectedHomeChristmas ? "true" : "false");
+      button.setAttribute("aria-label", selectedHomeChristmas ? "Show all songs" : "Show Christmas songs");
+    }
 
     function buildSongAlphabet(containerId, activeLetter, onSelect) {
       const container = document.getElementById(containerId);
@@ -7868,6 +7953,22 @@ Pafollow nadin sa page "Jayro Chords" for more updates 😊`;
       });
     }
 
+    const homeChristmasFilter = document.getElementById("homeChristmasFilter");
+    if (homeChristmasFilter) {
+      homeChristmasFilter.addEventListener("click", function() {
+        selectedHomeChristmas = !selectedHomeChristmas;
+        selectedHomeLetter = "ALL";
+        refreshChristmasFilter();
+        refreshHomeAlphabet();
+        const searchInput = document.getElementById("search");
+        if (searchInput && searchInput.value.trim()) {
+          searchInput.dispatchEvent(new Event("input", { bubbles: true }));
+        } else {
+          displaySongs(songs);
+        }
+      });
+    }
+
     function refreshAdminSongAlphabet() {
       buildSongAlphabet("adminSongAlphabet", selectedAdminSongLetter, function(letter) {
         selectedAdminSongLetter = letter;
@@ -7893,7 +7994,8 @@ Pafollow nadin sa page "Jayro Chords" for more updates 😊`;
           "message"
         );
 
-      list = filterSongsByLetter(list || [], selectedHomeLetter);
+      list = selectedHomeChristmas ? filterSongsByChristmas(list || []) : (list || []);
+      list = filterSongsByLetter(list, selectedHomeLetter);
       container.innerHTML =
         "";
 
@@ -7902,7 +8004,7 @@ Pafollow nadin sa page "Jayro Chords" for more updates 😊`;
       if (resultCount) resultCount.textContent = list.length + (list.length === 1 ? " song" : " songs");
       if (clearFiltersButton) {
         const searchInput = document.getElementById("search");
-        const hasFilters = selectedHomeLetter !== "ALL" || !!(searchInput && searchInput.value.trim());
+        const hasFilters = selectedHomeLetter !== "ALL" || selectedHomeChristmas || !!(searchInput && searchInput.value.trim());
         clearFiltersButton.style.display = hasFilters ? "inline-flex" : "none";
       }
 
@@ -8075,6 +8177,8 @@ Pafollow nadin sa page "Jayro Chords" for more updates 😊`;
         const searchInput = document.getElementById("search");
         if (searchInput) searchInput.value = "";
         selectedHomeLetter = "ALL";
+        selectedHomeChristmas = false;
+        refreshChristmasFilter();
         refreshHomeAlphabet();
         displaySongs(songs);
         if (searchInput) searchInput.focus();

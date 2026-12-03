@@ -7908,6 +7908,14 @@ Pafollow nadin sa page "Jayro Chords" for more updates 😊`;
       });
     }
 
+    function filterHomeSongs(list) {
+      const availableSongs = list || [];
+      if (selectedHomeChristmas) return filterSongsByChristmas(availableSongs);
+      return availableSongs.filter(function(song) {
+        return !CHRISTMAS_SONG_NAMES.has(String(song && song.name || "").trim());
+      });
+    }
+
     function buildSongAlphabet(containerId, activeLetter, onSelect) {
       const container = document.getElementById(containerId);
       if (!container) return;
@@ -7993,7 +8001,7 @@ Pafollow nadin sa page "Jayro Chords" for more updates 😊`;
           "message"
         );
 
-      list = selectedHomeChristmas ? filterSongsByChristmas(list || []) : (list || []);
+      list = filterHomeSongs(list);
       list = filterSongsByLetter(list, selectedHomeLetter);
       container.innerHTML =
         "";

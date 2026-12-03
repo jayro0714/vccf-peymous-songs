@@ -925,7 +925,7 @@
       pointer-events: none;
       transition: opacity .25s ease, visibility .25s ease;
     }
-    #homePage.christmas-decorated .christmas-page-decorations { visibility: visible; opacity: 1; }
+    #libraryView .christmas-page-decorations { visibility: visible; opacity: 1; }
     .christmas-page-snowflake {
       position: absolute;
       left: var(--left);
@@ -950,7 +950,7 @@
       color: #168b9b;
       filter: drop-shadow(0 0 2px rgba(22, 139, 155, .55));
     }
-    #homePage.christmas-decorated .christmas-page-snowflake {
+    #libraryView .christmas-page-snowflake {
       top: -10vh;
       opacity: .24;
       animation: christmasPageSnowfall var(--duration) linear var(--delay) infinite;
@@ -961,7 +961,7 @@
       100% { transform: translate3d(calc(-50% + var(--drift)), 112vh, 0) rotate(280deg); opacity: 0; }
     }
     @media (prefers-reduced-motion: reduce) {
-      #homePage.christmas-decorated .christmas-page-snowflake { animation: none; top: var(--rest); opacity: .16; transform: translateX(-50%); }
+      #libraryView .christmas-page-snowflake { animation: none; top: var(--rest); opacity: .16; transform: translateX(-50%); }
       .christmas-page-decorations { transition: none; }
     }
     .song-alphabet .christmas-alphabet-filter:hover,
@@ -4607,16 +4607,6 @@
   ===================================================== -->
 
   <div id="homePage">
-    <div id="christmasPageDecorations" class="christmas-page-decorations" aria-hidden="true">
-      <span class="christmas-page-snowflake" style="--left:10%;--rest:17%;--size:70px;--duration:23s;--delay:-9s;--drift:18px;">❄</span>
-      <span class="christmas-page-snowflake" style="--left:25%;--rest:62%;--size:60px;--duration:29s;--delay:-21s;--drift:-16px;">❄</span>
-      <span class="christmas-page-snowflake" style="--left:40%;--rest:34%;--size:78px;--duration:25s;--delay:-14s;--drift:20px;">❄</span>
-      <span class="christmas-page-snowflake" style="--left:55%;--rest:78%;--size:64px;--duration:28s;--delay:-5s;--drift:-18px;">❄</span>
-      <span class="christmas-page-snowflake" style="--left:70%;--rest:24%;--size:73px;--duration:24s;--delay:-17s;--drift:16px;">❄</span>
-      <span class="christmas-page-snowflake" style="--left:85%;--rest:54%;--size:60px;--duration:30s;--delay:-12s;--drift:-20px;">❄</span>
-      <span class="christmas-page-snowflake" style="--left:95%;--rest:38%;--size:75px;--duration:26s;--delay:-23s;--drift:14px;">❄</span>
-    </div>
-
     <div class="home-header">
       <div class="home-brand">
         <img
@@ -4685,7 +4675,17 @@
       <div id="songRequestMessage" class="login-message"></div>
     </div>
 
-    <main id="libraryView" class="app-view app-view-library" aria-label="Song Library"></main>
+    <main id="libraryView" class="app-view app-view-library" aria-label="Song Library">
+      <div id="christmasPageDecorations" class="christmas-page-decorations" aria-hidden="true">
+        <span class="christmas-page-snowflake" style="--left:10%;--rest:17%;--size:70px;--duration:23s;--delay:-9s;--drift:18px;">❄</span>
+        <span class="christmas-page-snowflake" style="--left:25%;--rest:62%;--size:60px;--duration:29s;--delay:-21s;--drift:-16px;">❄</span>
+        <span class="christmas-page-snowflake" style="--left:40%;--rest:34%;--size:78px;--duration:25s;--delay:-14s;--drift:20px;">❄</span>
+        <span class="christmas-page-snowflake" style="--left:55%;--rest:78%;--size:64px;--duration:28s;--delay:-5s;--drift:-18px;">❄</span>
+        <span class="christmas-page-snowflake" style="--left:70%;--rest:24%;--size:73px;--duration:24s;--delay:-17s;--drift:16px;">❄</span>
+        <span class="christmas-page-snowflake" style="--left:85%;--rest:54%;--size:60px;--duration:30s;--delay:-12s;--drift:-20px;">❄</span>
+        <span class="christmas-page-snowflake" style="--left:95%;--rest:38%;--size:75px;--duration:26s;--delay:-23s;--drift:14px;">❄</span>
+      </div>
+    </main>
     <section id="setlistsView" class="app-view app-view-setlists" aria-label="Setlists" style="display:none;"></section>
 
     <div id="adminSongsPanel" style="display:none;max-width:1000px;width:calc(100% - 48px);margin:22px auto 0;padding:20px;border:1px solid #294e79;border-radius:12px;background:#111f35;">
@@ -7974,11 +7974,6 @@ Pafollow nadin sa page "Jayro Chords" for more updates 😊`;
       });
     }
 
-    function syncChristmasPageDecorations() {
-      const homePage = document.getElementById("homePage");
-      if (homePage) homePage.classList.toggle("christmas-decorated", selectedHomeChristmas);
-    }
-
     function buildSongAlphabet(containerId, activeLetter, onSelect) {
       const container = document.getElementById(containerId);
       if (!container) return;
@@ -8006,7 +8001,6 @@ Pafollow nadin sa page "Jayro Chords" for more updates 😊`;
         christmasFilter.setAttribute("title", "Christmas Songs (3 songs)");
         christmasFilter.addEventListener("click", function() {
           selectedHomeChristmas = !selectedHomeChristmas;
-          syncChristmasPageDecorations();
           selectedHomeLetter = "ALL";
           refreshHomeAlphabet();
           const searchInput = document.getElementById("search");
@@ -8249,7 +8243,6 @@ Pafollow nadin sa page "Jayro Chords" for more updates 😊`;
         if (searchInput) searchInput.value = "";
         selectedHomeLetter = "ALL";
         selectedHomeChristmas = false;
-        syncChristmasPageDecorations();
         refreshHomeAlphabet();
         displaySongs(songs);
         if (searchInput) searchInput.focus();

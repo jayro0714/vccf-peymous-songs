@@ -915,6 +915,43 @@
       0%, 100% { opacity: .45; transform: scale(.8) rotate(-12deg); }
       50% { opacity: 1; transform: scale(1.15) rotate(12deg); }
     }
+    .christmas-page-decorations {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      overflow: hidden;
+      visibility: hidden;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .25s ease, visibility .25s ease;
+    }
+    #homePage.christmas-decorated .christmas-page-decorations { visibility: visible; opacity: 1; }
+    .christmas-page-snowflake {
+      position: absolute;
+      left: var(--left);
+      top: var(--rest);
+      color: #d7edff;
+      font-size: var(--size);
+      line-height: 1;
+      opacity: .16;
+      transform: translateX(-50%);
+      text-shadow: 0 0 10px rgba(142, 205, 255, .38);
+      user-select: none;
+    }
+    #homePage.christmas-decorated .christmas-page-snowflake {
+      top: -10vh;
+      opacity: .24;
+      animation: christmasPageSnowfall var(--duration) linear var(--delay) infinite;
+    }
+    @keyframes christmasPageSnowfall {
+      0% { transform: translate3d(-50%, -8vh, 0) rotate(0); opacity: 0; }
+      12%, 82% { opacity: .24; }
+      100% { transform: translate3d(calc(-50% + var(--drift)), 112vh, 0) rotate(280deg); opacity: 0; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #homePage.christmas-decorated .christmas-page-snowflake { animation: none; top: var(--rest); opacity: .16; transform: translateX(-50%); }
+      .christmas-page-decorations { transition: none; }
+    }
     .song-alphabet .christmas-alphabet-filter:hover,
     .song-alphabet .christmas-alphabet-filter:focus-visible,
     .song-alphabet .christmas-alphabet-filter[aria-pressed="true"] {
@@ -4558,6 +4595,15 @@
   ===================================================== -->
 
   <div id="homePage">
+    <div id="christmasPageDecorations" class="christmas-page-decorations" aria-hidden="true">
+      <span class="christmas-page-snowflake" style="--left:10%;--rest:17%;--size:70px;--duration:23s;--delay:-9s;--drift:18px;">❄</span>
+      <span class="christmas-page-snowflake" style="--left:25%;--rest:62%;--size:60px;--duration:29s;--delay:-21s;--drift:-16px;">❄</span>
+      <span class="christmas-page-snowflake" style="--left:40%;--rest:34%;--size:78px;--duration:25s;--delay:-14s;--drift:20px;">❄</span>
+      <span class="christmas-page-snowflake" style="--left:55%;--rest:78%;--size:64px;--duration:28s;--delay:-5s;--drift:-18px;">❄</span>
+      <span class="christmas-page-snowflake" style="--left:70%;--rest:24%;--size:73px;--duration:24s;--delay:-17s;--drift:16px;">❄</span>
+      <span class="christmas-page-snowflake" style="--left:85%;--rest:54%;--size:60px;--duration:30s;--delay:-12s;--drift:-20px;">❄</span>
+      <span class="christmas-page-snowflake" style="--left:95%;--rest:38%;--size:75px;--duration:26s;--delay:-23s;--drift:14px;">❄</span>
+    </div>
 
     <div class="home-header">
       <div class="home-brand">
@@ -7916,6 +7962,11 @@ Pafollow nadin sa page "Jayro Chords" for more updates 😊`;
       });
     }
 
+    function syncChristmasPageDecorations() {
+      const homePage = document.getElementById("homePage");
+      if (homePage) homePage.classList.toggle("christmas-decorated", selectedHomeChristmas);
+    }
+
     function buildSongAlphabet(containerId, activeLetter, onSelect) {
       const container = document.getElementById(containerId);
       if (!container) return;
@@ -7943,6 +7994,7 @@ Pafollow nadin sa page "Jayro Chords" for more updates 😊`;
         christmasFilter.setAttribute("title", "Christmas Songs (3 songs)");
         christmasFilter.addEventListener("click", function() {
           selectedHomeChristmas = !selectedHomeChristmas;
+          syncChristmasPageDecorations();
           selectedHomeLetter = "ALL";
           refreshHomeAlphabet();
           const searchInput = document.getElementById("search");
@@ -8185,6 +8237,7 @@ Pafollow nadin sa page "Jayro Chords" for more updates 😊`;
         if (searchInput) searchInput.value = "";
         selectedHomeLetter = "ALL";
         selectedHomeChristmas = false;
+        syncChristmasPageDecorations();
         refreshHomeAlphabet();
         displaySongs(songs);
         if (searchInput) searchInput.focus();

@@ -4115,6 +4115,25 @@
     .admin-dashboard-actions button { min-height: 42px; padding: 0 13px; border: 1px solid var(--jc-border); border-radius: 8px; background: var(--jc-surface-raised); color: var(--jc-text); font-weight: 630; cursor: pointer; }
     .admin-dashboard-actions button:hover { border-color: var(--jc-accent); color: var(--jc-accent); }
     #adminSongsPanel input, #adminSongsPanel textarea, #adminSongsPanel select { width: 100%; }
+    #adminSongsPanel .admin-song-christmas-toggle {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      width: fit-content;
+      margin: 0 0 12px;
+      color: var(--jc-text);
+      font-size: 14px;
+      cursor: pointer;
+    }
+    #adminSongsPanel .admin-song-christmas-toggle input {
+      flex: 0 0 18px;
+      width: 18px !important;
+      height: 18px;
+      margin: 0;
+      padding: 0;
+      accent-color: var(--jc-accent);
+      cursor: pointer;
+    }
     #adminSongName, #adminSongChords, #adminSiteNote { max-width: 900px; }
     #adminSongFullscreenButton { width: fit-content !important; min-height: 42px; margin: 0 0 14px; }
     #adminSongList > div, #adminRequestList > div, #adminAccessList > div,
@@ -4760,6 +4779,10 @@
       <div id="adminManageSongsSection">
         <header class="admin-section-heading"><div class="view-eyebrow">CATALOG</div><h3>Songs</h3><p>Add chord sheets or maintain the existing library.</p></header>
         <input id="adminSongName" class="request-input" type="text" placeholder="Song name" style="margin-bottom:12px;">
+        <label class="admin-song-christmas-toggle">
+          <input id="adminSongChristmas" type="checkbox">
+          <span>Christmas song</span>
+        </label>
         <textarea id="adminSongChords" class="request-textarea" placeholder="Chord sheet" style="min-height:260px;margin-bottom:12px;font-family:'Courier New',monospace;"></textarea>
         <button id="adminSongFullscreenButton" type="button" class="logout-button">⛶ Full Screen Editor</button>
         <div style="display:flex;gap:10px;flex-wrap:wrap;">
@@ -6274,6 +6297,7 @@
       adminEditingSongId = null;
       document.getElementById("adminSongName").value = "";
       document.getElementById("adminSongChords").value = "";
+      document.getElementById("adminSongChristmas").checked = false;
       document.getElementById("adminSongMessage").textContent = "";
       document.getElementById("adminSaveSongButton").textContent = "Add Song";
       document.getElementById("adminCancelEditButton").style.display = "none";
@@ -6351,7 +6375,7 @@
       const token = getStoredToken();
       try {
         const response = await fetch(
-          SUPABASE_URL + "/rest/v1/songs?select=id,name,chords&id=eq." + encodeURIComponent(id) + "&limit=1",
+          SUPABASE_URL + "/rest/v1/songs?select=id,name,chords,is_christmas&id=eq." + encodeURIComponent(id) + "&limit=1",
           { headers: { "apikey": SUPABASE_PUBLISHABLE_KEY, "Authorization": "Bearer " + token } }
         );
         if (!response.ok) throw new Error(await response.text());
@@ -6360,6 +6384,7 @@
         adminEditingSongId = rows[0].id;
         document.getElementById("adminSongName").value = rows[0].name || "";
         document.getElementById("adminSongChords").value = rows[0].chords || "";
+        document.getElementById("adminSongChristmas").checked = rows[0].is_christmas === true;
         document.getElementById("adminSaveSongButton").textContent = "Save Changes";
         document.getElementById("adminCancelEditButton").style.display = "inline-block";
         document.getElementById("adminSongName").scrollIntoView({ behavior: "smooth", block: "center" });
@@ -6373,6 +6398,7 @@
       const token = getStoredToken();
       const name = document.getElementById("adminSongName").value.trim();
       const chords = document.getElementById("adminSongChords").value;
+      const isChristmas = document.getElementById("adminSongChristmas").checked;
       const message = document.getElementById("adminSongMessage");
       if (!name) { message.textContent = "Please enter a song name."; return; }
       if (!chords.trim()) { message.textContent = "Please enter the chord sheet."; return; }
@@ -6387,7 +6413,7 @@
             {
               method: "PATCH",
               headers: { "Content-Type": "application/json", "apikey": SUPABASE_PUBLISHABLE_KEY, "Authorization": "Bearer " + token, "Prefer": "return=minimal" },
-              body: JSON.stringify({ name: name, chords: chords })
+              body: JSON.stringify({ name: name, chords: chords, is_christmas: isChristmas })
             }
           );
         } else {
@@ -6396,7 +6422,7 @@
             {
               method: "POST",
               headers: { "Content-Type": "application/json", "apikey": SUPABASE_PUBLISHABLE_KEY, "Authorization": "Bearer " + token, "Prefer": "return=minimal" },
-              body: JSON.stringify({ name: name, chords: chords })
+              body: JSON.stringify({ name: name, chords: chords, is_christmas: isChristmas })
             }
           );
         }
@@ -7843,7 +7869,7 @@ Pafollow nadin sa page "Jayro Chords" for more updates 😊`;
       const token = getStoredToken();
       if (!token) { handleSessionFailure("Authentication required."); return Promise.resolve(false); }
       message.textContent = "Loading songs...";
-      return fetch(SUPABASE_URL + "/rest/v1/songs?select=name&order=name.asc", {
+      return fetch(SUPABASE_URL + "/rest/v1/songs?select=name,is_christmas&order=name.asc", {
         method: "GET",
         headers: { "apikey": SUPABASE_PUBLISHABLE_KEY, "Authorization": "Bearer " + token }
       }).then(function(response) {
@@ -7954,23 +7980,19 @@ Pafollow nadin sa page "Jayro Chords" for more updates 😊`;
     let selectedHomeLetter = "ALL";
     let selectedHomeChristmas = false;
     let selectedAdminSongLetter = "ALL";
-    const CHRISTMAS_SONG_NAMES = new Set([
-      "Away in a Manger - Rosemary Siemens",
-      "Silent Night - Satb Choir",
-      "What Child is This? - Josh Groban"
-    ]);
+    function isChristmasSong(song) {
+      return Boolean(song && song.is_christmas === true);
+    }
 
     function filterSongsByChristmas(list) {
-      return (list || []).filter(function(song) {
-        return CHRISTMAS_SONG_NAMES.has(String(song && song.name || "").trim());
-      });
+      return (list || []).filter(isChristmasSong);
     }
 
     function filterHomeSongs(list) {
       const availableSongs = list || [];
       if (selectedHomeChristmas) return filterSongsByChristmas(availableSongs);
       return availableSongs.filter(function(song) {
-        return !CHRISTMAS_SONG_NAMES.has(String(song && song.name || "").trim());
+        return !isChristmasSong(song);
       });
     }
 

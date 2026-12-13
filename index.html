@@ -825,8 +825,9 @@
       font-size: 14px;
     }
 
-    .admin-setlists-table th:nth-child(1) { width: 50%; }
-    .admin-setlists-table th:nth-child(2) { width: 50%; }
+    .admin-setlists-table th:nth-child(1) { width: 34%; }
+    .admin-setlists-table th:nth-child(2) { width: 31%; }
+    .admin-setlists-table th:nth-child(3) { width: 35%; }
 
     .admin-setlists-table tbody tr:last-child td { border-bottom: 0; }
 
@@ -4149,6 +4150,12 @@
     .admin-setlists-table { width: 100%; border-collapse: collapse; }
     .admin-setlists-table th { padding: 12px 14px; background: var(--jc-surface-raised); color: var(--jc-muted); font-size: 12px; text-align: left; }
     .admin-setlists-table td { padding: 14px; border-top: 1px solid var(--jc-border); color: var(--jc-text); }
+    .admin-setlist-songs { min-width: 0; }
+    .admin-setlist-songs summary { color: var(--jc-accent); font-weight: 700; cursor: pointer; }
+    .admin-setlist-songs ol { margin: 8px 0 0; padding-left: 20px; color: var(--jc-text); }
+    .admin-setlist-songs li { padding: 3px 0; overflow-wrap: anywhere; }
+    .admin-setlist-song-key { color: var(--jc-muted); font-weight: 650; }
+    .admin-setlist-empty { margin: 8px 0 0; color: var(--jc-muted); font-style: italic; }
     .admin-mobile-nav-wrap { display: none !important; }
 
     /* Tablet and compact navigation */
@@ -4320,6 +4327,7 @@
       .admin-setlists-table td::before { color: var(--jc-muted); font-size: 12px; font-weight: 700; }
       .admin-setlists-table td:first-child::before { content: "Setlist"; }
       .admin-setlists-table td:nth-child(2)::before { content: "Created by"; }
+      .admin-setlists-table td:nth-child(3)::before { content: "Songs"; }
       #adminSongsPanel input, #adminSongsPanel textarea { font-size: 16px; }
     }
     @media (prefers-reduced-motion: reduce) {
@@ -4810,14 +4818,15 @@
       </div>
 
       <div id="adminManageSetlistsSection" style="display:none;">
-        <header class="admin-section-heading"><div class="view-eyebrow">TEAM PLANNING</div><h3>Setlists</h3><p>View the setlists and their creators.</p></header>
+        <header class="admin-section-heading"><div class="view-eyebrow">TEAM PLANNING</div><h3>Setlists</h3><p>Expand a setlist to see its songs in order.</p></header>
         <div id="adminSetlistsMessage" class="login-message" aria-live="polite"></div>
-        <div class="admin-setlists-table-wrap" role="region" aria-label="Setlists and creators" tabindex="0">
+        <div class="admin-setlists-table-wrap" role="region" aria-label="Setlists, creators, and songs" tabindex="0">
           <table class="admin-setlists-table">
             <thead>
               <tr>
                 <th scope="col">Setlist Name</th>
                 <th scope="col">Created By</th>
+                <th scope="col">Songs</th>
               </tr>
             </thead>
             <tbody id="adminSetlistsTableBody"></tbody>
@@ -7469,7 +7478,7 @@ Pafollow nadin sa page "Jayro Chords" for more updates 😊`;
 
       try {
         const response = await fetch(
-          SUPABASE_URL + "/rest/v1/rpc/admin_list_setlists",
+          SUPABASE_URL + "/rest/v1/rpc/admin_list_setlist_songs",
           {
             method: "POST",
             headers: {
@@ -7493,25 +7502,87 @@ Pafollow nadin sa page "Jayro Chords" for more updates 😊`;
       }
     }
 
+    function groupAdminSetlistRows(rows) {
+      const groups = new Map();
+      (Array.isArray(rows) ? rows : []).forEach(function(item) {
+        const id = String(item.setlist_id || "");
+        if (!id) return;
+
+        let group = groups.get(id);
+        if (!group) {
+          group = {
+            id: id,
+            name: item.setlist_name || "Untitled Setlist",
+            creator: item.creator_name || "Not provided",
+            songs: []
+          };
+          groups.set(id, group);
+        }
+
+        if (item.song_position !== null && item.song_position !== undefined) {
+          group.songs.push({
+            name: item.song_name || "Song no longer in library",
+            key: item.song_key || "",
+            position: Number(item.song_position)
+          });
+        }
+      });
+
+      return Array.from(groups.values()).map(function(group) {
+        group.songs.sort(function(a, b) { return a.position - b.position; });
+        return group;
+      });
+    }
+
     function renderAdminSetlists(data) {
       const tableBody = document.getElementById("adminSetlistsTableBody");
       if (!tableBody) return;
       tableBody.replaceChildren();
 
-      (Array.isArray(data) ? data : []).forEach(function(item) {
+      groupAdminSetlistRows(data).forEach(function(item) {
         const row = document.createElement("tr");
-        const fields = [
-          { label: "Setlist Name", value: item.setlist_name || "Untitled Setlist" },
-          { label: "Created By", value: item.creator_name || "Not provided" }
-        ];
 
-        fields.forEach(function(field) {
-          const cell = document.createElement("td");
-          cell.setAttribute("data-label", field.label);
-          cell.textContent = String(field.value);
-          row.appendChild(cell);
-        });
+        const nameCell = document.createElement("td");
+        nameCell.setAttribute("data-label", "Setlist Name");
+        nameCell.textContent = item.name;
+        row.appendChild(nameCell);
 
+        const creatorCell = document.createElement("td");
+        creatorCell.setAttribute("data-label", "Created By");
+        creatorCell.textContent = item.creator;
+        row.appendChild(creatorCell);
+
+        const songsCell = document.createElement("td");
+        songsCell.setAttribute("data-label", "Songs");
+        const details = document.createElement("details");
+        details.className = "admin-setlist-songs";
+        const summary = document.createElement("summary");
+        summary.textContent = "View songs (" + item.songs.length + ")";
+        details.appendChild(summary);
+
+        if (item.songs.length) {
+          const songList = document.createElement("ol");
+          item.songs.forEach(function(song) {
+            const songItem = document.createElement("li");
+            songItem.appendChild(document.createTextNode(song.name));
+            if (song.key) {
+              const key = document.createElement("span");
+              key.className = "admin-setlist-song-key";
+              key.textContent = " — Key: " + song.key;
+              songItem.appendChild(key);
+            }
+            songList.appendChild(songItem);
+          });
+          details.appendChild(songList);
+        } else {
+          const empty = document.createElement("p");
+          empty.className = "admin-setlist-empty";
+          empty.textContent = "No songs in this setlist yet.";
+          details.appendChild(empty);
+        }
+
+        songsCell.appendChild(details);
+        row.appendChild(songsCell);
         tableBody.appendChild(row);
       });
     }

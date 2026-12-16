@@ -4235,6 +4235,7 @@
     }
     .member-message-toggle:hover { border-color: var(--jc-accent); color: var(--jc-accent); }
     .member-message-body { margin-top: 10px; color: var(--jc-text); font-size: 15px; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .member-message-body a { color: var(--jc-accent); text-decoration: underline; }
     .member-message-body[hidden] { display: none; }
     /* Unread count on the desktop and mobile Messages links. */
     .messages-unread-badge {
@@ -6922,6 +6923,22 @@ Pafollow nadin sa page "Jayro Chords" for more updates 😊`;
       return value;
     }
 
+    function renderMemberMessageBody(container, content) {
+      const pageUrl = "https://www.facebook.com/jayrochords";
+      const parts = String(content || "").split(pageUrl);
+      parts.forEach(function(part, index) {
+        if (part) container.appendChild(document.createTextNode(part));
+        if (index < parts.length - 1) {
+          const link = document.createElement("a");
+          link.setAttribute("href", pageUrl);
+          link.setAttribute("target", "_blank");
+          link.setAttribute("rel", "noopener noreferrer");
+          link.textContent = pageUrl;
+          container.appendChild(link);
+        }
+      });
+    }
+
     function renderMemberMessages(container, rows, handlers) {
       if (!container) return;
       const list = Array.isArray(rows) ? rows : [];
@@ -6960,7 +6977,7 @@ Pafollow nadin sa page "Jayro Chords" for more updates 😊`;
         const body = document.createElement("div");
         body.className = "member-message-body";
         body.setAttribute("id", bodyId);
-        body.textContent = String(row.body || "");
+        renderMemberMessageBody(body, row.body);
         body.hidden = true;
 
         const toggle = document.createElement("button");
@@ -7223,10 +7240,13 @@ Pafollow nadin sa page "Jayro Chords" for more updates 😊`;
     async function loadMessagesUnreadCount() {
       const token = getStoredToken();
       if (!token) return 0;
+      const rpcPath = isAdminUser()
+        ? "/rest/v1/rpc/unread_message_count"
+        : "/rest/v1/rpc/member_unread_access_request_message_count";
 
       try {
         const response = await fetch(
-          SUPABASE_URL + "/rest/v1/rpc/unread_message_count",
+          SUPABASE_URL + rpcPath,
           {
             method: "POST",
             headers: {
@@ -7252,10 +7272,13 @@ Pafollow nadin sa page "Jayro Chords" for more updates 😊`;
       const token = getStoredToken();
       const messageId = row && row.id ? String(row.id) : "";
       if (!token || !messageId) return;
+      const rpcPath = isAdminUser()
+        ? "/rest/v1/rpc/mark_message_read"
+        : "/rest/v1/rpc/member_mark_access_request_message_read";
 
       try {
         const response = await fetch(
-          SUPABASE_URL + "/rest/v1/rpc/mark_message_read",
+          SUPABASE_URL + rpcPath,
           {
             method: "POST",
             headers: {
@@ -7280,6 +7303,11 @@ Pafollow nadin sa page "Jayro Chords" for more updates 😊`;
       const message = document.getElementById("memberMessagesMessage");
       if (!token || !list) return;
 
+      const isAdmin = isAdminUser();
+      const endpoint = isAdmin
+        ? "/rest/v1/messages?select=id,type,subject,body,created_at&order=created_at.desc&limit=100"
+        : "/rest/v1/rpc/member_list_access_request_messages";
+
       if (message) message.textContent = "";
       const loading = document.createElement("div");
       loading.className = "messages-empty";
@@ -7287,15 +7315,17 @@ Pafollow nadin sa page "Jayro Chords" for more updates 😊`;
       list.replaceChildren(loading);
 
       try {
-        const response = await fetch(
-          SUPABASE_URL + "/rest/v1/messages?select=id,type,subject,body,created_at&order=created_at.desc&limit=100",
-          {
-            headers: {
-              "apikey": SUPABASE_PUBLISHABLE_KEY,
-              "Authorization": "Bearer " + token
-            }
+        const requestOptions = {
+          headers: {
+            "apikey": SUPABASE_PUBLISHABLE_KEY,
+            "Authorization": "Bearer " + token
           }
-        );
+        };
+        if (!isAdmin) {
+          requestOptions.method = "POST";
+          requestOptions.body = "{}";
+        }
+        const response = await fetch(SUPABASE_URL + endpoint, requestOptions);
         if (!response.ok) throw new Error(await response.text());
 
         const rows = await response.json();

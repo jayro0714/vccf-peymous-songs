@@ -47,7 +47,14 @@ class FakeElement {
   }
 }
 
-const fakeDocument = { createElement: (tagName) => new FakeElement(tagName) };
+const fakeDocument = {
+  createElement: (tagName) => new FakeElement(tagName),
+  createTextNode: (text) => {
+    const node = new FakeElement("#text");
+    node.textContent = text;
+    return node;
+  }
+};
 
 function loadMessageHelpers() {
   const begin = html.indexOf("/* MESSAGES_HELPERS_BEGIN */");

@@ -129,7 +129,9 @@ const signatureOf = (argTypes) => `(${argTypes.join(", ")})`;
 // zero-argument signature, not "the one function called f".
 const expectedFunctionSignatures = {
   admin_list_message_recipients: "()",
-  admin_send_message: "(text, uuid, text, text)"
+  admin_send_message: "(text, uuid, text, text)",
+  mark_message_read: "(uuid)",
+  unread_message_count: "()"
 };
 
 const identityStatementsFor = (name) =>
@@ -189,9 +191,11 @@ test("messages has SELECT-only policies with approved-role boundaries", () => {
   const policies = statementsMatching(/\bCREATE POLICY\b/i);
   assert.ok(policies.length >= 3, "expected admin, recipient, and announcement SELECT policies");
 
+  // The messages migration also owns its message_reads companion table;
+  // every policy must stay SELECT-only and target one of those two tables.
   for (const policy of policies) {
     assert.match(policy, /FOR SELECT/i, "only SELECT policies are allowed on messages");
-    assert.match(policy, /public\.messages/);
+    assert.match(policy, /public\.messages\b|public\.message_reads\b/);
     assert.doesNotMatch(policy, /\bFOR (INSERT|UPDATE|DELETE)\b/i);
   }
 
@@ -261,11 +265,13 @@ test("table ACLs are least-privilege: no default privileges, SELECT only to auth
 });
 
 test("migration does not widen other tables or existing policies", () => {
-  assert.doesNotMatch(sql, /ALTER\s+TABLE\s+public\.(?!messages)/i);
+  // This migration owns public.messages and its own message_reads companion
+  // table; every other table must stay untouched.
+  assert.doesNotMatch(sql, /ALTER\s+TABLE\s+public\.(?!messages\b|message_reads\b)/i);
   assert.doesNotMatch(sql, /DROP\s+POLICY/i);
   assert.doesNotMatch(sql, /ALTER\s+POLICY/i);
-  assert.doesNotMatch(sql, /GRANT\s[^;]*\bON\s+TABLE\s+public\.(?!messages)/i);
-  assert.doesNotMatch(sql, /\bREVOKE\s[^;]*\bON\s+TABLE\s+public\.(?!messages)/i);
+  assert.doesNotMatch(sql, /GRANT\s[^;]*\bON\s+TABLE\s+public\.(?!messages\b|message_reads\b)/i);
+  assert.doesNotMatch(sql, /\bREVOKE\s[^;]*\bON\s+TABLE\s+public\.(?!messages\b|message_reads\b)/i);
 });
 
 test("messages are stored in-app, not emailed", () => {
@@ -433,4 +439,119 @@ test("existing migrations keep their original admin RLS contract", () => {
   assert.match(setlistSql, /REVOKE ALL ON FUNCTION public\.admin_list_setlist_songs\(\) FROM PUBLIC, anon;/);
   assert.match(setlistSql, /GRANT EXECUTE ON FUNCTION public\.admin_list_setlist_songs\(\) TO authenticated;/);
   assert.match(setlistSql, /SET search_path = ''/);
+});
+
+/* ---------- per-user read state (badge + mark-read) ---------- */
+
+test("message_reads table stores per-user read state", () => {
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS public\.message_reads\s*\(/);
+  assert.match(sql, /message_id\s+uuid\s+NOT NULL/i);
+  assert.match(sql, /user_id\s+uuid\s+NOT NULL/i);
+  assert.match(sql, /read_at\s+timestamptz\s+NOT NULL\s+DEFAULT now\(\)/i);
+
+  // Composite key: one row per user per message, so shared announcements
+  // keep independent read state for every member.
+  assert.match(sql, /PRIMARY KEY \(message_id, user_id\)/);
+
+  assert.match(sql, /FOREIGN KEY \(message_id\)\s+REFERENCES public\.messages\s*\(id\)/);
+  assert.match(sql, /FOREIGN KEY \(user_id\)\s+REFERENCES auth\.users\s*\(id\)/);
+});
+
+test("message_reads has RLS, self-only SELECT and no direct client writes", () => {
+  assert.match(sql, /ALTER TABLE public\.message_reads ENABLE ROW LEVEL SECURITY;/);
+
+  const policy = statementsMatching(/CREATE POLICY message_reads_select_own/)[0];
+  assert.ok(policy, "expected a self-only SELECT policy on message_reads");
+  assert.match(policy, /FOR SELECT/i);
+  assert.match(policy, /public\.message_reads/);
+  assert.match(policy, /user_id = auth\.uid\(\)/, "callers only ever read their own read rows");
+  assert.match(policy, /lower\(btrim\(policy_profile\.status\)\) = 'approved'/);
+  assert.doesNotMatch(policy, /\bFOR (INSERT|UPDATE|DELETE)\b/i);
+
+  // Exactly one revoke (ALL) and one grant (SELECT) on the table.
+  const tableStatements = executableStatements.filter((statement) =>
+    /\b(?:REVOKE|GRANT)\b[^;]*\bON\s+TABLE\s+public\.message_reads\b/i.test(statement)
+  );
+  const revokes = tableStatements.filter((statement) => /\bREVOKE\b/i.test(statement));
+  const grants = tableStatements.filter((statement) => /\bGRANT\b/i.test(statement));
+
+  assert.equal(revokes.length, 1, "message_reads write privileges must be revoked explicitly");
+  assert.equal(
+    normalize(revokes[0]),
+    "REVOKE ALL ON TABLE public.message_reads FROM PUBLIC, anon, authenticated"
+  );
+  assert.equal(grants.length, 1, "authenticated gets SELECT and nothing else on message_reads");
+  assert.equal(
+    normalize(grants[0]),
+    "GRANT SELECT ON TABLE public.message_reads TO authenticated"
+  );
+
+  assert.doesNotMatch(sql, /GRANT\s+ALL\s+ON\s+TABLE\s+public\.message_reads/i);
+  assert.doesNotMatch(sql, /GRANT[^;]*\b(INSERT|UPDATE|DELETE|TRUNCATE)\b[^;]*public\.message_reads/i);
+  assert.doesNotMatch(sql, /CREATE POLICY[^;]*message_reads[^;]*FOR (INSERT|UPDATE|DELETE)/i);
+  assert.doesNotMatch(sql, /\bREVOKE[^;]*\bservice_role\b/i);
+});
+
+test("mark_message_read only marks messages visible to the caller", () => {
+  const fn = statements.find((statement) =>
+    /CREATE OR REPLACE FUNCTION public\.mark_message_read\(/.test(statement)
+  );
+  assert.ok(fn, "expected public.mark_message_read()");
+
+  // Narrow signature: the only argument is the message id, so the client can
+  // never pass somebody else's user id.
+  assert.equal(signatureOf(declaredArgTypes(fn)), "(uuid)");
+  assert.match(fn, /RETURNS boolean/);
+  assert.match(fn, /SECURITY DEFINER/);
+  assert.match(fn, /SET search_path = ''/);
+
+  // Explicit approved-user validation (role is deliberately not required:
+  // every approved member marks their own messages).
+  assert.match(fn, /caller_id IS NULL OR NOT EXISTS/);
+  assert.match(fn, /lower\(btrim\(caller_profile\.status\)\) = 'approved'/);
+  assert.doesNotMatch(fn, /caller_profile\.role/);
+
+  // Visibility check: their direct message, or any announcement.
+  assert.match(fn, /FROM public\.messages AS target/);
+  assert.match(fn, /target\.recipient_id = caller_id/);
+  assert.match(fn, /target\.type = 'announcement'/);
+  assert.match(fn, /target\.recipient_id = caller_id[\s\S]*?OR[\s\S]*?target\.type = 'announcement'/);
+
+  // The read row is always attributed to auth.uid() and is idempotent.
+  const insert = fn.match(/INSERT INTO public\.message_reads[\s\S]*?;/);
+  assert.ok(insert, "mark-read writes a message_reads row");
+  assert.match(insert[0], /\(message_id, user_id\)/);
+  assert.match(insert[0], /VALUES \(p_message_id, caller_id\)/);
+  assert.match(insert[0], /ON CONFLICT \(message_id, user_id\) DO NOTHING/);
+  assert.doesNotMatch(fn, /p_user_id|p_read_user_id/, "no parameter can target another user's read state");
+});
+
+test("unread_message_count counts only the caller's visible unread messages", () => {
+  const fn = statements.find((statement) =>
+    /CREATE OR REPLACE FUNCTION public\.unread_message_count\(\)/.test(statement)
+  );
+  assert.ok(fn, "expected public.unread_message_count()");
+
+  assert.match(fn, /RETURNS integer/);
+  assert.match(fn, /SECURITY DEFINER/);
+  assert.match(fn, /SET search_path = ''/);
+  assert.match(fn, /caller_id IS NULL OR NOT EXISTS/);
+  assert.match(fn, /lower\(btrim\(caller_profile\.status\)\) = 'approved'/, "approved-user validation");
+
+  // Contract: direct messages to the caller plus every announcement...
+  assert.match(fn, /FROM public\.messages AS unread_message/);
+  assert.match(fn, /unread_message\.recipient_id = caller_id/);
+  assert.match(fn, /unread_message\.type = 'announcement'/);
+  assert.match(fn, /recipient_id = caller_id[\s\S]*?OR[\s\S]*?type = 'announcement'/);
+
+  // ...excluding anything this same user already marked read.
+  assert.match(fn, /NOT EXISTS/);
+  assert.match(fn, /FROM public\.message_reads AS read_row/);
+  assert.match(fn, /read_row\.message_id = unread_message\.id/);
+  assert.match(fn, /read_row\.user_id = caller_id/, "read state is evaluated per user");
+  assert.match(fn, /count\(\*\)/);
+
+  // The count is only ever measured for the caller; no user id parameter.
+  assert.equal(signatureOf(declaredArgTypes(fn)), "()");
+  assert.doesNotMatch(fn, /p_user_id|p_count_user/, "no parameter can count another user's inbox");
 });

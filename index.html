@@ -4221,7 +4221,39 @@
     }
     .member-message-meta { color: var(--jc-muted); font-size: 12px; font-weight: 650; text-transform: uppercase; letter-spacing: .08em; }
     .member-message-subject { margin: 8px 0; color: var(--jc-text); font-size: 18px; letter-spacing: -.02em; overflow-wrap: anywhere; }
-    .member-message-body { color: var(--jc-text); font-size: 15px; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .member-message-toggle {
+      min-height: 38px;
+      margin: 10px 0 0;
+      padding: 0 14px;
+      border: 1px solid var(--jc-border);
+      border-radius: 9px;
+      background: var(--jc-surface-raised);
+      color: var(--jc-text);
+      font-size: 13px;
+      font-weight: 650;
+      cursor: pointer;
+    }
+    .member-message-toggle:hover { border-color: var(--jc-accent); color: var(--jc-accent); }
+    .member-message-body { margin-top: 10px; color: var(--jc-text); font-size: 15px; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .member-message-body[hidden] { display: none; }
+    /* Unread count on the desktop and mobile Messages links. */
+    .messages-unread-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 19px;
+      height: 19px;
+      margin-left: 6px;
+      padding: 0 5px;
+      border-radius: 999px;
+      background: var(--jc-danger);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+    }
+    .messages-unread-badge[hidden] { display: none; }
     @media (max-width: 600px) {
       .messages-heading { align-items: flex-start; flex-direction: column; gap: 14px; }
       .messages-heading > .logout-button { align-self: flex-end; }
@@ -4722,7 +4754,7 @@
       <nav id="homePrimaryNav" class="home-primary-nav" aria-label="Primary navigation">
         <a href="#libraryView" data-member-view="library" aria-current="page">Library</a>
         <a href="#setlistsView" data-member-view="setlists">Setlists</a>
-        <a href="#messagesView" data-member-view="messages">Messages</a>
+        <a href="#messagesView" data-member-view="messages">Messages<span class="messages-unread-badge" data-messages-unread-badge hidden></span></a>
       </nav>
 
       <div class="home-header-actions" style="display:flex;align-items:center;gap:10px;">
@@ -5082,7 +5114,7 @@
     <nav id="memberBottomNav" aria-label="Member navigation">
       <a href="#libraryView" data-member-view="library" aria-current="page"><span aria-hidden="true">♫</span><span>Library</span></a>
       <a href="#setlistsView" data-member-view="setlists"><span aria-hidden="true">▤</span><span>Setlists</span></a>
-      <a href="#messagesView" data-member-view="messages"><span aria-hidden="true">✉</span><span>Messages</span></a>
+      <a href="#messagesView" data-member-view="messages"><span aria-hidden="true">✉</span><span>Messages<span class="messages-unread-badge" data-messages-unread-badge hidden></span></span></a>
       <button id="mobileNavToggle" class="mobile-nav-toggle" type="button" aria-label="Open more options" aria-expanded="false"><span aria-hidden="true">•••</span><span>More</span></button>
       <div id="mobileNavMenu" class="mobile-nav-menu" aria-hidden="true">
         <button id="mobileAdminSongsButton" type="button" style="display:none;">Manage</button>
@@ -6073,6 +6105,7 @@
 
       loadSiteNote();
       if (getStoredToken()) loadSetlists();
+      if (getStoredToken()) loadMessagesUnreadCount();
       setMemberDestination("library");
 
     }
@@ -6370,6 +6403,7 @@
       if (memberMessageList) memberMessageList.replaceChildren();
       const memberMessageStatus = document.getElementById("memberMessagesMessage");
       if (memberMessageStatus) memberMessageStatus.textContent = "";
+      applyMessagesUnreadCount(0);
 
       songs = [];
       currentSong = null;
@@ -6867,9 +6901,31 @@ Pafollow nadin sa page "Jayro Chords" for more updates 😊`;
       return true;
     }
 
-    function renderMemberMessages(container, rows) {
+    /* The badge always shows the exact server-provided count. Anything that
+       is not a positive whole number is treated as zero, which hides it. */
+    function normalizeMessagesUnreadCount(count) {
+      if (typeof count !== "number" || !Number.isFinite(count)) return 0;
+      if (count <= 0 || Math.floor(count) !== count) return 0;
+      return count;
+    }
+
+    function renderMessagesUnreadBadge(badge, count) {
+      if (!badge) return 0;
+      const value = normalizeMessagesUnreadCount(count);
+      if (value > 0) {
+        badge.hidden = false;
+        badge.textContent = String(value);
+      } else {
+        badge.hidden = true;
+        badge.textContent = "";
+      }
+      return value;
+    }
+
+    function renderMemberMessages(container, rows, handlers) {
       if (!container) return;
       const list = Array.isArray(rows) ? rows : [];
+      const onOpen = handlers && typeof handlers.onOpen === "function" ? handlers.onOpen : null;
       container.replaceChildren();
 
       if (!list.length) {
@@ -6880,7 +6936,7 @@ Pafollow nadin sa page "Jayro Chords" for more updates 😊`;
         return;
       }
 
-      list.forEach(function(row) {
+      list.forEach(function(row, index) {
         const isAnnouncement = String(row.type || "").trim().toLowerCase() === "announcement";
         const stamp = formatMessageDate(row.created_at);
 
@@ -6896,12 +6952,37 @@ Pafollow nadin sa page "Jayro Chords" for more updates 😊`;
         subject.className = "member-message-subject";
         subject.textContent = String(row.subject || "");
 
+        const bodyId = "member-message-body-" + (row.id || index);
+
+        /* Message content is written with textContent only, so any markup a
+           sender typed stays literal text in a reader's browser. The body
+           stays collapsed until the reader opens the message. */
         const body = document.createElement("div");
         body.className = "member-message-body";
+        body.setAttribute("id", bodyId);
         body.textContent = String(row.body || "");
+        body.hidden = true;
+
+        const toggle = document.createElement("button");
+        toggle.type = "button";
+        toggle.className = "member-message-toggle";
+        toggle.setAttribute("aria-expanded", "false");
+        toggle.setAttribute("aria-controls", bodyId);
+        toggle.textContent = "Show message";
+
+        toggle.onclick = function() {
+          const expanded = toggle.getAttribute("aria-expanded") === "true";
+          const next = !expanded;
+          toggle.setAttribute("aria-expanded", String(next));
+          toggle.textContent = next ? "Hide message" : "Show message";
+          body.hidden = !next;
+          /* Only opening marks the message read; collapsing never does. */
+          if (next && onOpen) onOpen(row);
+        };
 
         card.appendChild(meta);
         card.appendChild(subject);
+        card.appendChild(toggle);
         card.appendChild(body);
         container.appendChild(card);
       });
@@ -7118,6 +7199,81 @@ Pafollow nadin sa page "Jayro Chords" for more updates 😊`;
       syncAdminMessageMode();
     }
 
+    /* Pushes the unread count onto every Messages badge (desktop and
+       mobile) and keeps each link's accessible name in step. */
+    function applyMessagesUnreadCount(count) {
+      let applied = 0;
+      document.querySelectorAll("[data-messages-unread-badge]").forEach(function(badge) {
+        applied = renderMessagesUnreadBadge(badge, count);
+        const link = badge.closest ? badge.closest("[data-member-view]") : null;
+        if (link) {
+          if (applied > 0) {
+            link.setAttribute("aria-label", "Messages, " + applied + " unread");
+          } else {
+            link.removeAttribute("aria-label");
+          }
+        }
+      });
+      return applied;
+    }
+
+    /* The unread count is owned by the server: the SECURITY DEFINER RPC
+       counts only messages visible to this caller (direct messages plus
+       announcements) that this caller has not read yet. */
+    async function loadMessagesUnreadCount() {
+      const token = getStoredToken();
+      if (!token) return 0;
+
+      try {
+        const response = await fetch(
+          SUPABASE_URL + "/rest/v1/rpc/unread_message_count",
+          {
+            method: "POST",
+            headers: {
+              "apikey": SUPABASE_PUBLISHABLE_KEY,
+              "Authorization": "Bearer " + token,
+              "Content-Type": "application/json"
+            },
+            body: "{}"
+          }
+        );
+        if (!response.ok) throw new Error(await response.text());
+
+        return applyMessagesUnreadCount(await response.json());
+      } catch (error) {
+        console.error("Unread message count error:", error);
+        return 0;
+      }
+    }
+
+    /* Called only when a reader opens an individual message: marks just
+       that member-message read, then refreshes the badge count. */
+    async function markMemberMessageRead(row) {
+      const token = getStoredToken();
+      const messageId = row && row.id ? String(row.id) : "";
+      if (!token || !messageId) return;
+
+      try {
+        const response = await fetch(
+          SUPABASE_URL + "/rest/v1/rpc/mark_message_read",
+          {
+            method: "POST",
+            headers: {
+              "apikey": SUPABASE_PUBLISHABLE_KEY,
+              "Authorization": "Bearer " + token,
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ p_message_id: messageId })
+          }
+        );
+        if (!response.ok) throw new Error(await response.text());
+      } catch (error) {
+        console.error("Mark message read error:", error);
+      }
+
+      await loadMessagesUnreadCount();
+    }
+
     async function loadMemberMessages() {
       const token = getStoredToken();
       const list = document.getElementById("memberMessagesList");
@@ -7143,7 +7299,9 @@ Pafollow nadin sa page "Jayro Chords" for more updates 😊`;
         if (!response.ok) throw new Error(await response.text());
 
         const rows = await response.json();
-        renderMemberMessages(list, Array.isArray(rows) ? rows : []);
+        renderMemberMessages(list, Array.isArray(rows) ? rows : [], {
+          onOpen: markMemberMessageRead
+        });
       } catch (error) {
         console.error("Member messages load error:", error);
         renderMemberMessages(list, []);

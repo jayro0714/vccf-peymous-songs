@@ -221,5 +221,153 @@ ALTER FUNCTION public.admin_send_message(text, uuid, text, text) OWNER TO postgr
 REVOKE ALL ON FUNCTION public.admin_send_message(text, uuid, text, text) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.admin_send_message(text, uuid, text, text) TO authenticated;
 
+-- ============================================================
+-- Per-user read state for the member inbox badge.
+-- Rows are written only through mark_message_read() below; clients
+-- can only SELECT their own rows through the RLS policy.
+-- ============================================================
+
+CREATE TABLE IF NOT EXISTS public.message_reads (
+  message_id uuid NOT NULL,
+  user_id uuid NOT NULL,
+  read_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (message_id, user_id),
+  CONSTRAINT message_reads_message_id_fkey
+    FOREIGN KEY (message_id) REFERENCES public.messages (id) ON DELETE CASCADE,
+  CONSTRAINT message_reads_user_id_fkey
+    FOREIGN KEY (user_id) REFERENCES auth.users (id) ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS message_reads_user_id_idx
+  ON public.message_reads (user_id);
+
+ALTER TABLE public.message_reads ENABLE ROW LEVEL SECURITY;
+
+-- Least-privilege table ACL, mirroring public.messages: strip every default
+-- table privilege from the public API roles, then hand back exactly one right.
+-- service_role is deliberately absent so it keeps its service access.
+REVOKE ALL
+  ON TABLE public.message_reads
+  FROM PUBLIC, anon, authenticated;
+
+GRANT SELECT
+  ON TABLE public.message_reads
+  TO authenticated;
+
+-- Self-only read access: a member can see their own read rows and nothing
+-- else, so one member's read state never leaks to another.
+CREATE POLICY message_reads_select_own ON public.message_reads
+  FOR SELECT
+  TO authenticated
+  USING (
+    user_id = auth.uid()
+    AND EXISTS (
+      SELECT 1
+      FROM public.profiles AS policy_profile
+      WHERE policy_profile.id = auth.uid()
+        AND lower(btrim(policy_profile.status)) = 'approved'
+    )
+  );
+
+-- Narrow member-facing mark-read path. SECURITY DEFINER so the caller never
+-- needs INSERT on message_reads, and the function only touches a message that
+-- is visible to them: their own direct message, or an announcement. The read
+-- row is always attributed to auth.uid() -- there is no user parameter.
+CREATE OR REPLACE FUNCTION public.mark_message_read(p_message_id uuid)
+RETURNS boolean
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+DECLARE
+  caller_id uuid := auth.uid();
+BEGIN
+  IF caller_id IS NULL OR NOT EXISTS (
+    SELECT 1
+    FROM public.profiles AS caller_profile
+    WHERE caller_profile.id = caller_id
+      AND lower(btrim(caller_profile.status)) = 'approved'
+  ) THEN
+    RAISE EXCEPTION 'Not authorized to mark messages read.'
+      USING ERRCODE = '42501';
+  END IF;
+
+  IF p_message_id IS NULL THEN
+    RAISE EXCEPTION 'Message id is required.'
+      USING ERRCODE = '22023';
+  END IF;
+
+  -- Visibility check: only the direct recipient (or any approved member for
+  -- an announcement) may mark this message read.
+  IF NOT EXISTS (
+    SELECT 1
+    FROM public.messages AS target
+    WHERE target.id = p_message_id
+      AND (
+        target.recipient_id = caller_id
+        OR target.type = 'announcement'
+      )
+  ) THEN
+    RAISE EXCEPTION 'Message not available.'
+      USING ERRCODE = '42501';
+  END IF;
+
+  INSERT INTO public.message_reads (message_id, user_id)
+  VALUES (p_message_id, caller_id)
+  ON CONFLICT (message_id, user_id) DO NOTHING;
+
+  RETURN true;
+END;
+$function$;
+
+ALTER FUNCTION public.mark_message_read(uuid) OWNER TO postgres;
+REVOKE ALL ON FUNCTION public.mark_message_read(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.mark_message_read(uuid) TO authenticated;
+
+-- Unread badge count for the caller: messages visible to them (their direct
+-- messages plus announcements) that they have not read themselves. Read state
+-- is evaluated per user, so a shared announcement counts for every member
+-- who has not opened it yet.
+CREATE OR REPLACE FUNCTION public.unread_message_count()
+RETURNS integer
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+DECLARE
+  caller_id uuid := auth.uid();
+  v_count integer;
+BEGIN
+  IF caller_id IS NULL OR NOT EXISTS (
+    SELECT 1
+    FROM public.profiles AS caller_profile
+    WHERE caller_profile.id = caller_id
+      AND lower(btrim(caller_profile.status)) = 'approved'
+  ) THEN
+    RAISE EXCEPTION 'Not authorized to count messages.'
+      USING ERRCODE = '42501';
+  END IF;
+
+  SELECT count(*) INTO v_count
+  FROM public.messages AS unread_message
+  WHERE (
+    unread_message.recipient_id = caller_id
+    OR unread_message.type = 'announcement'
+  )
+    AND NOT EXISTS (
+      SELECT 1
+      FROM public.message_reads AS read_row
+      WHERE read_row.message_id = unread_message.id
+        AND read_row.user_id = caller_id
+    );
+
+  RETURN v_count;
+END;
+$function$;
+
+ALTER FUNCTION public.unread_message_count() OWNER TO postgres;
+REVOKE ALL ON FUNCTION public.unread_message_count() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.unread_message_count() TO authenticated;
+
 -- Refresh PostgREST's cached RPC signature.
 NOTIFY pgrst, 'reload schema';

@@ -37,6 +37,11 @@ class FakeElement {
   setAttribute(name, value) {
     this.attributes[name] = String(value);
   }
+  getAttribute(name) {
+    return Object.prototype.hasOwnProperty.call(this.attributes, name)
+      ? this.attributes[name]
+      : null;
+  }
   removeAttribute(name) {
     delete this.attributes[name];
   }
@@ -64,7 +69,9 @@ function loadMessageHelpers() {
        adminMessageRecipientRowVisible,
        formatAdminMessageRecipientOption,
        renderAdminMessagePreview,
-       renderMemberMessages
+       renderMemberMessages,
+       renderMessagesUnreadBadge,
+       normalizeMessagesUnreadCount
      };`
   );
   return { block, helpers: factory(fakeDocument) };
@@ -355,4 +362,169 @@ test("member inbox renders direct messages and announcements safely", () => {
   const empty = new FakeElement("div");
   helpers.renderMemberMessages(empty, []);
   assert.equal(empty.textContent, "No messages yet.");
+});
+
+/* ---------- unread badge ---------- */
+
+test("unread badge sits on the desktop and mobile Messages links", () => {
+  const primaryNavStart = html.indexOf('<nav id="homePrimaryNav"');
+  const primaryNav = html.slice(primaryNavStart, html.indexOf("</nav>", primaryNavStart));
+  const bottomNavStart = html.indexOf('<nav id="memberBottomNav"');
+  const bottomNav = html.slice(bottomNavStart, html.indexOf("</nav>", bottomNavStart));
+
+  const desktopLink = primaryNav.match(/<a href="#messagesView"[^>]*>[\s\S]*?<\/a>/);
+  const mobileLink = bottomNav.match(/<a href="#messagesView"[^>]*>[\s\S]*?<\/a>/);
+  assert.ok(desktopLink, "desktop Messages link is missing");
+  assert.ok(mobileLink, "mobile Messages link is missing");
+
+  assert.match(desktopLink[0], /data-messages-unread-badge/);
+  assert.match(desktopLink[0], /\bhidden\b/, "badge starts hidden until a count arrives");
+  assert.match(mobileLink[0], /data-messages-unread-badge/);
+  assert.match(mobileLink[0], /\bhidden\b/, "badge starts hidden until a count arrives");
+
+  assert.equal(
+    (html.match(/data-messages-unread-badge hidden/g) || []).length,
+    2,
+    "exactly one badge each for the desktop and the mobile Messages link"
+  );
+
+  const badges = html.match(/<span class="messages-unread-badge"[^>]*><\/span>/g) || [];
+  assert.equal(badges.length, 2, "badges are empty spans filled with textContent at runtime");
+  for (const badge of badges) assert.doesNotMatch(badge, /innerHTML/);
+});
+
+test("unread badge shows the exact count and hides at zero", () => {
+  const { helpers } = loadMessageHelpers();
+  const badge = new FakeElement("span");
+
+  assert.equal(helpers.renderMessagesUnreadBadge(badge, 1), 1);
+  assert.equal(badge.textContent, "1");
+  assert.equal(badge.hidden, false);
+
+  assert.equal(helpers.renderMessagesUnreadBadge(badge, 2), 2);
+  assert.equal(badge.textContent, "2");
+  assert.equal(badge.hidden, false);
+
+  assert.equal(helpers.renderMessagesUnreadBadge(badge, 42), 42, "count is exact, never capped");
+  assert.equal(badge.textContent, "42");
+
+  helpers.renderMessagesUnreadBadge(badge, 0);
+  assert.equal(badge.hidden, true, "zero unread must hide the badge");
+  assert.equal(badge.textContent, "", "a hidden badge carries no leftover number");
+
+  for (const junk of [-3, NaN, null, undefined, "", "abc", 2.5]) {
+    helpers.renderMessagesUnreadBadge(badge, junk);
+    assert.equal(badge.hidden, true, "expected hidden for " + String(junk));
+    assert.equal(badge.textContent, "");
+  }
+
+  assert.equal(helpers.renderMessagesUnreadBadge(null, 5), 0);
+});
+
+test("unread count comes from the count RPC and is written to both badges", () => {
+  const load = extractFunction("loadMessagesUnreadCount");
+  assert.match(load, /rest\/v1\/rpc\/unread_message_count/, "count comes from the SECURITY DEFINER RPC");
+  assert.match(load, /method:\s*"POST"/, "RPCs are invoked as POST");
+  assert.match(load, /if \(!response\.ok\)/, "failed counts are not rendered");
+  assert.match(load, /applyMessagesUnreadCount\(/);
+  assert.doesNotMatch(
+    load,
+    /memberMessagesList/,
+    "the badge never derives its value from inbox rows; the server owns the contract"
+  );
+  assert.doesNotMatch(load, /innerHTML/);
+
+  const apply = extractFunction("applyMessagesUnreadCount");
+  assert.match(apply, /data-messages-unread-badge/, "updates every badge in the document");
+  assert.match(apply, /renderMessagesUnreadBadge\(/);
+  assert.match(apply, /aria-label/, "the link's accessible name carries the count too");
+  assert.doesNotMatch(apply, /innerHTML/);
+});
+
+test("dashboard open loads the unread count", () => {
+  const showHome = extractFunction("showHome");
+  assert.match(showHome, /loadMessagesUnreadCount\(\)/, "the dashboard must load the count when it opens");
+  assert.match(showHome, /getStoredToken\(\)/, "the count load is gated on a signed-in session");
+  assert.doesNotMatch(showHome, /innerHTML/);
+});
+
+test("mark-read runs only when a message is opened, then the count refreshes", () => {
+  const render = extractFunction("renderMemberMessages");
+  assert.doesNotMatch(render, /mark_message_read/, "rendering the inbox must not mark anything read");
+  assert.doesNotMatch(render, /loadMessagesUnreadCount/, "rendering must not fire network calls");
+  assert.doesNotMatch(render, /innerHTML/);
+  assert.match(render, /onOpen/, "each card wires an open handler");
+
+  const load = extractFunction("loadMemberMessages");
+  assert.match(load, /onOpen:\s*markMemberMessageRead/, "opening a message triggers mark-read");
+
+  const mark = extractFunction("markMemberMessageRead");
+  assert.match(mark, /rest\/v1\/rpc\/mark_message_read/, "mark-read goes through the SECURITY DEFINER RPC");
+  assert.match(mark, /p_message_id/, "only the message id is sent; the caller comes from auth.uid()");
+  assert.doesNotMatch(mark, /user_id\s*:/, "the client can never choose whose read row is written");
+  assert.doesNotMatch(mark, /innerHTML/);
+
+  const markAt = mark.indexOf("mark_message_read");
+  const refreshAt = mark.indexOf("loadMessagesUnreadCount");
+  assert.ok(markAt > -1, "mark-read RPC is called");
+  assert.ok(refreshAt > -1, "the count is refreshed");
+  assert.ok(markAt < refreshAt, "the count refresh happens after the mark-read RPC resolves");
+
+  const count = extractFunction("loadMessagesUnreadCount");
+  assert.doesNotMatch(count, /mark_message_read/, "counting a message must not mark it read");
+});
+
+test("each inbox message opens through an accessible control that marks it read", () => {
+  const { helpers } = loadMessageHelpers();
+  const list = new FakeElement("div");
+  const opened = [];
+
+  const rows = [
+    { id: "m1", type: "direct", subject: "Hi", body: "Secret <b>body</b>", created_at: "2026-12-15T10:00:00.000Z" },
+    { id: "m2", type: "announcement", subject: "Note", body: "All hands", created_at: "2026-12-14T10:00:00.000Z" }
+  ];
+
+  helpers.renderMemberMessages(list, rows, { onOpen: (row) => opened.push(row.id) });
+  assert.equal(list.children.length, 2);
+
+  const [first, second] = list.children;
+  const toggle = first.children.find((child) => String(child.tagName).toLowerCase() === "button");
+  assert.ok(toggle, "every message card needs a real <button> control");
+  assert.equal(toggle.type, "button", "the control must not submit anything");
+  assert.equal(toggle.getAttribute("aria-expanded"), "false", "collapsed by default");
+  assert.match(toggle.textContent, /\S/, "the control has a visible text label");
+
+  const body = first.children.find(
+    (child) => child.getAttribute("id") === toggle.getAttribute("aria-controls")
+  );
+  assert.ok(body, "aria-controls must point at this message's body");
+  assert.equal(body.hidden, true, "the body starts collapsed");
+  assert.equal("innerHTML" in body, false, "message content stays textContent-only");
+  assert.equal("innerHTML" in toggle, false);
+
+  // Opening expands, reveals and marks only this message read.
+  toggle.onclick();
+  assert.equal(toggle.getAttribute("aria-expanded"), "true");
+  assert.equal(body.hidden, false);
+  assert.deepEqual(opened, ["m1"]);
+
+  // Collapsing again must not mark anything.
+  toggle.onclick();
+  assert.equal(toggle.getAttribute("aria-expanded"), "false");
+  assert.equal(body.hidden, true);
+  assert.deepEqual(opened, ["m1"], "closing a message must not mark it read");
+
+  // The second card keeps its own independent state.
+  const secondToggle = second.children.find((child) => String(child.tagName).toLowerCase() === "button");
+  assert.equal(secondToggle.getAttribute("aria-expanded"), "false");
+  assert.deepEqual(opened, ["m1"], "opening one message must not touch another");
+
+  // Rendering alone never opens or marks anything.
+  const fresh = new FakeElement("div");
+  helpers.renderMemberMessages(fresh, rows, {
+    onOpen: () => {
+      throw new Error("rendering must not open a message");
+    }
+  });
+  assert.deepEqual(opened, ["m1"]);
 });

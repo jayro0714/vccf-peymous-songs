@@ -474,6 +474,19 @@ test("mark-read runs only when a message is opened, then the count refreshes", (
   assert.doesNotMatch(count, /mark_message_read/, "counting a message must not mark it read");
 });
 
+test("member inbox identifies the sender as Jayro without an email address", () => {
+  const { helpers } = loadMessageHelpers();
+  const list = new FakeElement("div");
+
+  helpers.renderMemberMessages(list, [
+    { id: "m1", type: "direct", subject: "Hello", body: "Hi", created_at: "2026-12-15T10:00:00.000Z" }
+  ]);
+
+  const senderLabel = list.children[0].children[0].textContent;
+  assert.ok(senderLabel.startsWith("From Jayro"), "recipient should see Jayro as the sender");
+  assert.ok(!/@|email/i.test(senderLabel), "sender label must not expose an email");
+});
+
 test("each inbox message opens through an accessible control that marks it read", () => {
   const { helpers } = loadMessageHelpers();
   const list = new FakeElement("div");

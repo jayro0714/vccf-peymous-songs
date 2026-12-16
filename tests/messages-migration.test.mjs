@@ -13,10 +13,12 @@ const migrationFiles = fs
   .sort();
 
 const messageMigrations = migrationFiles.filter((name) => /messages/i.test(name));
-const messageMigrationPath = messageMigrations.length
-  ? path.join(migrationsDir, messageMigrations[messageMigrations.length - 1])
-  : null;
-const sql = messageMigrationPath ? fs.readFileSync(messageMigrationPath, "utf8") : "";
+const messageMigrationPath = messageMigrations.find((name) => /20261216093000_messages_inbox/i.test(name));
+const sql = messageMigrationPath ? fs.readFileSync(path.join(migrationsDir, messageMigrationPath), "utf8") : "";
+const recipientMigrationPath = messageMigrations.find((name) => /messages_recipients_from_access_requests/i.test(name));
+const recipientSql = recipientMigrationPath
+  ? fs.readFileSync(path.join(migrationsDir, recipientMigrationPath), "utf8")
+  : "";
 
 const referenceSql = fs.readFileSync(
   path.join(migrationsDir, "20261213072740_admin_list_setlist_songs.sql"),
@@ -524,6 +526,42 @@ test("mark_message_read only marks messages visible to the caller", () => {
   assert.match(insert[0], /VALUES \(p_message_id, caller_id\)/);
   assert.match(insert[0], /ON CONFLICT \(message_id, user_id\) DO NOTHING/);
   assert.doesNotMatch(fn, /p_user_id|p_read_user_id/, "no parameter can target another user's read state");
+});
+
+test("message recipients use the latest approved access request and exclude removed accounts", () => {
+  assert.ok(recipientMigrationPath, "expected a migration for the approved access-recipient source");
+  const fn = splitStatements(recipientSql).find((statement) =>
+    statement.includes("CREATE OR REPLACE FUNCTION public.admin_list_message_recipients()")
+  );
+  assert.ok(fn, "expected the existing recipient RPC to be replaced");
+  assert.ok(fn.includes("RETURNS TABLE ("));
+  assert.ok(fn.includes("id uuid") && fn.includes("name text") && fn.includes("email text"));
+  assert.ok(fn.includes("SECURITY DEFINER"));
+  assert.ok(fn.includes("SET search_path = ''"));
+  assert.ok(fn.includes("caller_id IS NULL OR NOT EXISTS"));
+  assert.ok(fn.includes("lower(btrim(caller_profile.role)) = 'admin'"));
+  assert.ok(fn.includes("lower(btrim(caller_profile.status)) = 'approved'"));
+
+  const cteStart = fn.indexOf("WITH latest_access AS (");
+  const cteEnd = fn.indexOf("\n  )\n  SELECT", cteStart);
+  assert.ok(cteStart >= 0 && cteEnd > cteStart, "latest access request must be selected before filtering status");
+  const latestAccess = fn.slice(cteStart, cteEnd);
+  assert.ok(latestAccess.includes("DISTINCT ON (lower(btrim(access_request.email)))"));
+  assert.ok(latestAccess.includes("FROM public.access_requests AS access_request"));
+  assert.ok(latestAccess.includes("access_request.created_at DESC"));
+  assert.ok(latestAccess.includes("access_request.id DESC"));
+  assert.ok(!latestAccess.includes("status ="), "filtering before latest-row selection could retain a kicked account");
+  assert.ok(fn.indexOf("WHERE latest_access.status = 'Approved'::public.access_request_status") > cteEnd);
+  assert.ok(fn.includes("JOIN auth.users AS member_account"));
+  assert.ok(fn.includes("lower(btrim(member_account.email)) = lower(btrim(latest_access.email))"));
+  assert.ok(fn.includes("member_account.deleted_at IS NULL"));
+  assert.ok(fn.includes("member_account.banned_until IS NULL"));
+  assert.ok(fn.includes("member_account.banned_until <= now()"));
+
+  assert.ok(recipientSql.includes("ALTER FUNCTION public.admin_list_message_recipients() OWNER TO postgres;"));
+  assert.ok(recipientSql.includes("REVOKE ALL ON FUNCTION public.admin_list_message_recipients() FROM PUBLIC, anon;"));
+  assert.ok(recipientSql.includes("GRANT EXECUTE ON FUNCTION public.admin_list_message_recipients() TO authenticated;"));
+  assert.ok(!/ALTER TABLE|CREATE POLICY|DROP POLICY|ALTER POLICY/i.test(recipientSql));
 });
 
 test("unread_message_count counts only the caller's visible unread messages", () => {

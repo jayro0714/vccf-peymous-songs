@@ -3681,7 +3681,7 @@
     .home-header-actions { justify-self: end; }
     .home-header-actions button, .song-page-header-actions button { min-height: 42px; }
     .app-view { width: 100%; min-width: 0; flex: 1 0 auto; }
-    #libraryView, #setlistsView {
+    #libraryView, #setlistsView, #messagesView {
       width: 100%;
       max-width: 1440px;
       margin: 0 auto;
@@ -3842,6 +3842,7 @@
     #message { min-height: 44px; margin: 12px 0 0; padding: 12px 0; color: var(--jc-muted); text-align: left; }
 
     #setlistsView { max-width: 1160px; padding-top: 46px; }
+    #messagesView { max-width: 1160px; padding-top: 46px; }
     #setlistsPanel {
       width: 100%;
       max-width: none;
@@ -4158,6 +4159,77 @@
     .admin-setlist-empty { margin: 8px 0 0; color: var(--jc-muted); font-style: italic; }
     .admin-mobile-nav-wrap { display: none !important; }
 
+    /* In-app messages: admin composer (Manage > Messages) + member inbox.
+       Everything uses theme tokens so light and dark mode both stay readable. */
+    /* MESSAGES_STYLES_BEGIN */
+    .admin-message-mode { margin: 0 0 16px; padding: 0; border: 0; }
+    .admin-message-mode legend { margin-bottom: 8px; color: var(--jc-text); font-size: 13px; font-weight: 650; }
+    .admin-message-mode label {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      min-height: 42px;
+      margin-right: 16px;
+      color: var(--jc-text);
+      font-size: 14px;
+      cursor: pointer;
+    }
+    #adminSongsPanel .admin-message-mode input {
+      flex: 0 0 18px;
+      width: 18px !important;
+      height: 18px;
+      margin: 0;
+      padding: 0;
+      accent-color: var(--jc-accent);
+      cursor: pointer;
+    }
+    .admin-message-field { max-width: 720px; margin: 0 0 14px; }
+    .admin-message-field label { display: block; margin-bottom: 6px; color: var(--jc-text); font-size: 13px; font-weight: 650; }
+    .admin-message-hint { margin-top: 6px; color: var(--jc-muted); font-size: 12.5px; }
+    .admin-message-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+    .admin-message-actions button { min-height: 44px; padding: 0 18px; }
+    #adminMessagesMessage { min-height: 20px; color: var(--jc-muted); }
+    .admin-message-preview {
+      max-width: 720px;
+      margin-top: 18px;
+      padding: 16px;
+      border: 1px solid var(--jc-border);
+      border-radius: 12px;
+      background: var(--jc-surface-raised);
+    }
+    .admin-message-preview[hidden] { display: none; }
+    .admin-message-preview-audience { color: var(--jc-muted); font-size: 13px; }
+    .admin-message-preview-subject { margin: 8px 0; color: var(--jc-text); font-size: 19px; letter-spacing: -.02em; }
+    .admin-message-preview-body { color: var(--jc-text); font-size: 15px; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .messages-heading {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 20px;
+      margin: 0 0 20px;
+      text-align: left;
+    }
+    .messages-heading h1 { margin: 4px 0 0; color: var(--jc-text); font-size: clamp(30px, 3vw, 42px); letter-spacing: -.045em; line-height: 1.08; }
+    .messages-intro { max-width: 560px; margin: 9px 0 0; color: var(--jc-muted); font-size: 15px; }
+    .messages-empty { margin: 0 0 14px; color: var(--jc-muted); font-size: 14px; }
+    .member-message {
+      margin: 0 0 14px;
+      padding: 16px;
+      border: 1px solid var(--jc-border);
+      border-radius: 12px;
+      background: var(--jc-surface);
+    }
+    .member-message-meta { color: var(--jc-muted); font-size: 12px; font-weight: 650; text-transform: uppercase; letter-spacing: .08em; }
+    .member-message-subject { margin: 8px 0; color: var(--jc-text); font-size: 18px; letter-spacing: -.02em; overflow-wrap: anywhere; }
+    .member-message-body { color: var(--jc-text); font-size: 15px; white-space: pre-wrap; overflow-wrap: anywhere; }
+    @media (max-width: 600px) {
+      .messages-heading { align-items: flex-start; flex-direction: column; gap: 14px; }
+      .messages-heading > .logout-button { align-self: flex-end; }
+      .messages-heading h1 { font-size: 31px; }
+      .admin-message-actions button { flex: 1 1 100%; }
+    }
+    /* MESSAGES_STYLES_END */
+
     /* Tablet and compact navigation */
     @media (max-width: 1100px) and (min-width: 901px) {
       .home-header { grid-template-columns: minmax(190px, 1fr) auto minmax(150px, 1fr); gap: 12px; padding-inline: 20px; }
@@ -4165,7 +4237,7 @@
       .home-brand-subtitle { font-size: 11px; }
       .home-header-actions { gap: 6px !important; }
       .home-header-actions .logout-button { min-height: 40px; padding: 0 9px; font-size: 12px; }
-      #libraryView, #setlistsView { padding-inline: 28px; }
+      #libraryView, #setlistsView, #messagesView { padding-inline: 28px; }
       #libraryView .home-layout { grid-template-columns: minmax(0, 1fr) 210px; gap: 22px; }
       body.manage-open #adminSongsPanel.is-open { grid-template-columns: 220px minmax(0, 1fr); }
     }
@@ -4176,7 +4248,7 @@
       .home-brand-name { font-size: 17px; }
       .home-brand-subtitle { font-size: 10px; }
       .theme-toggle-mobile { display: inline-flex !important; justify-content: center; align-items: center; width: 42px; height: 42px; }
-      #libraryView, #setlistsView { padding: 28px 28px 36px; }
+      #libraryView, #setlistsView, #messagesView { padding: 28px 28px 36px; }
       #libraryView .home-layout { grid-template-columns: minmax(0, 1fr); grid-template-areas: "main" "note"; gap: 20px; }
       #libraryView .home-sidebar { position: static; }
       .home-main-heading { align-items: flex-start; flex-direction: column; gap: 8px; margin-bottom: 20px; }
@@ -4188,7 +4260,7 @@
         left: 0;
         z-index: 500;
         display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
+        grid-template-columns: repeat(4, minmax(0, 1fr));
         min-height: 68px;
         padding: 6px 10px calc(6px + env(safe-area-inset-bottom));
         border-top: 1px solid var(--jc-border);
@@ -4268,7 +4340,7 @@
       #songPage { padding-bottom: 32px; }
     }
     @media (max-width: 600px) {
-      #libraryView, #setlistsView { padding: 22px 16px 30px; }
+      #libraryView, #setlistsView, #messagesView { padding: 22px 16px 30px; }
       .home-main-heading h1, .setlists-heading h1 { font-size: 31px; }
       .home-main-heading p, .setlists-intro { font-size: 14px; }
       .home-search { grid-template-columns: minmax(0, 1fr) auto; gap: 6px; }
@@ -4650,6 +4722,7 @@
       <nav id="homePrimaryNav" class="home-primary-nav" aria-label="Primary navigation">
         <a href="#libraryView" data-member-view="library" aria-current="page">Library</a>
         <a href="#setlistsView" data-member-view="setlists">Setlists</a>
+        <a href="#messagesView" data-member-view="messages">Messages</a>
       </nav>
 
       <div class="home-header-actions" style="display:flex;align-items:center;gap:10px;">
@@ -4715,6 +4788,19 @@
     </main>
     <section id="setlistsView" class="app-view app-view-setlists" aria-label="Setlists" style="display:none;"></section>
 
+    <section id="messagesView" class="app-view app-view-messages" aria-label="Messages" style="display:none;">
+      <div class="messages-heading">
+        <div>
+          <div class="view-eyebrow">INBOX</div>
+          <h1>Messages</h1>
+          <p class="messages-intro">Direct messages from the admin team, plus announcements for every approved member.</p>
+        </div>
+        <button id="refreshMemberMessagesButton" type="button" class="logout-button">Refresh</button>
+      </div>
+      <div id="memberMessagesMessage" class="messages-empty" role="status" aria-live="polite"></div>
+      <div id="memberMessagesList"></div>
+    </section>
+
     <div id="adminSongsPanel" style="display:none;max-width:1000px;width:calc(100% - 48px);margin:22px auto 0;padding:20px;border:1px solid #294e79;border-radius:12px;background:#111f35;">
       <div class="admin-workspace-header" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px;">
         <div class="admin-workspace-title">
@@ -4733,6 +4819,7 @@
             <button type="button" data-admin-mobile-tab="adminManageSetlistsTab">Setlists</button>
             <button type="button" data-admin-mobile-tab="adminManageFacebookTab">Facebook</button>
             <button type="button" data-admin-mobile-tab="adminManageLoginTab">Login Activity</button>
+            <button type="button" data-admin-mobile-tab="adminManageMessagesTab">Messages</button>
             <button type="button" data-admin-mobile-tab="adminManageNoteTab">Site Note</button>
           </div>
         </div>
@@ -4746,6 +4833,7 @@
         <button id="adminManageSetlistsTab" type="button" class="logout-button">Setlists</button>
         <button id="adminManageFacebookTab" type="button" class="logout-button">Facebook</button>
         <button id="adminManageLoginTab" type="button" class="logout-button">Login Activity</button>
+        <button id="adminManageMessagesTab" type="button" class="logout-button">Messages</button>
         <button id="adminManageNoteTab" type="button" class="logout-button">Site Note</button>
       </nav>
 
@@ -4845,6 +4933,43 @@
         <div id="adminLoginMessage" class="login-message"></div>
         <input id="adminLoginSearch" class="request-input" type="text" placeholder="Search name or email..." style="margin-top:8px;">
         <div id="adminLoginList" style="margin-top:10px;"></div>
+      </div>
+
+      <div id="adminManageMessagesSection" style="display:none;">
+        <header class="admin-section-heading"><div class="view-eyebrow">INBOX</div><h3>Messages</h3><p>Send an in-app direct message to one approved account, or an announcement to every approved member.</p></header>
+        <div id="adminMessagesMessage" class="login-message" role="status" aria-live="polite"></div>
+
+        <fieldset class="admin-message-mode">
+          <legend>Message type</legend>
+          <label><input type="radio" name="adminMessageType" value="direct" checked> Direct Message</label>
+          <label><input type="radio" name="adminMessageType" value="announcement"> Announcement</label>
+        </fieldset>
+
+        <div id="adminMessageRecipientRow" class="admin-message-field">
+          <label for="adminMessageRecipient">Recipient</label>
+          <select id="adminMessageRecipient" class="request-input">
+            <option value="">Select an approved account…</option>
+          </select>
+          <div class="admin-message-hint">Only approved accounts can be messaged.</div>
+        </div>
+
+        <div class="admin-message-field">
+          <label for="adminMessageSubject">Subject</label>
+          <input id="adminMessageSubject" class="request-input" type="text" maxlength="200" placeholder="What is this about?">
+        </div>
+
+        <div class="admin-message-field">
+          <label for="adminMessageBody">Message</label>
+          <textarea id="adminMessageBody" class="request-textarea" maxlength="5000" placeholder="Write your message here..."></textarea>
+        </div>
+
+        <div class="admin-message-actions">
+          <button id="adminMessagePreviewButton" type="button" class="logout-button">Preview</button>
+          <button id="adminMessageSendButton" type="button" class="submit-request" disabled>Send</button>
+        </div>
+        <div class="admin-message-hint">Preview your message before sending. Announcements ask for a final confirmation.</div>
+
+        <div id="adminMessagePreview" class="admin-message-preview" hidden aria-live="polite"></div>
       </div>
 
       <div id="adminManageNoteSection" style="display:none;">
@@ -4957,6 +5082,7 @@
     <nav id="memberBottomNav" aria-label="Member navigation">
       <a href="#libraryView" data-member-view="library" aria-current="page"><span aria-hidden="true">♫</span><span>Library</span></a>
       <a href="#setlistsView" data-member-view="setlists"><span aria-hidden="true">▤</span><span>Setlists</span></a>
+      <a href="#messagesView" data-member-view="messages"><span aria-hidden="true">✉</span><span>Messages</span></a>
       <button id="mobileNavToggle" class="mobile-nav-toggle" type="button" aria-label="Open more options" aria-expanded="false"><span aria-hidden="true">•••</span><span>More</span></button>
       <div id="mobileNavMenu" class="mobile-nav-menu" aria-hidden="true">
         <button id="mobileAdminSongsButton" type="button" style="display:none;">Manage</button>
@@ -5190,7 +5316,7 @@
     mountDedicatedViews();
 
     function setMemberDestination(view) {
-      const destination = view === "setlists" ? "setlists" : "library";
+      const destination = view === "setlists" || view === "messages" ? view : "library";
       activeMemberView = destination;
       document.getElementById("loginPage").style.display = "none";
       document.getElementById("requestPage").style.display = "none";
@@ -5199,6 +5325,7 @@
       document.getElementById("homePage").style.display = "flex";
       document.getElementById("libraryView").style.display = destination === "library" ? "block" : "none";
       document.getElementById("setlistsView").style.display = destination === "setlists" ? "block" : "none";
+      document.getElementById("messagesView").style.display = destination === "messages" ? "block" : "none";
       document.getElementById("songRequestPanel").style.display = "none";
       document.body.classList.remove("manage-open");
 
@@ -5210,11 +5337,13 @@
         }
       });
       if (destination === "setlists" && getStoredToken()) loadSetlists();
+      if (destination === "messages" && getStoredToken()) loadMemberMessages();
       window.scrollTo(0, 0);
     }
 
     function showLibrary() { setMemberDestination("library"); }
     function showSetlists() { setMemberDestination("setlists"); }
+    function showMessages() { setMemberDestination("messages"); }
 
     function returnFromSong() {
       const destination = songOriginView;
@@ -6235,6 +6364,12 @@
       removeStoredValue("jayro_last_activity_at");
       clearSongCaches();
       sessionStorage.removeItem("jayro_mobile_note_seen");
+      adminMessageRecipients = [];
+      adminMessageCurrentPreview = null;
+      const memberMessageList = document.getElementById("memberMessagesList");
+      if (memberMessageList) memberMessageList.replaceChildren();
+      const memberMessageStatus = document.getElementById("memberMessagesMessage");
+      if (memberMessageStatus) memberMessageStatus.textContent = "";
 
       songs = [];
       currentSong = null;
@@ -6593,6 +6728,426 @@ Pafollow nadin sa page "Jayro Chords" for more updates 😊`;
         message.textContent = "Unable to save site note.";
       } finally {
         button.disabled = false;
+      }
+    }
+
+
+    /* =====================================================
+       IN-APP MESSAGES
+       Admin composer (Manage > Messages) and member inbox.
+       Messages are stored in public.messages and read back
+       through RLS; nothing here sends email.
+    ===================================================== */
+
+    /* MESSAGES_HELPERS_BEGIN */
+    const ADMIN_MESSAGE_SUBJECT_MAX = 200;
+    const ADMIN_MESSAGE_BODY_MAX = 5000;
+
+    function normalizeAdminMessageForm(form) {
+      const source = form || {};
+      const rawType = String(source.type || "").trim().toLowerCase();
+      const type = rawType === "announcement" ? "announcement" : "direct";
+      const recipientId = type === "announcement" ? "" : String(source.recipientId || "").trim();
+      const subject = String(source.subject || "").trim();
+      const body = String(source.body || "").trim();
+      const errors = [];
+
+      if (type === "direct" && !recipientId) {
+        errors.push("Choose a recipient from the approved accounts.");
+      }
+      if (!subject) {
+        errors.push("Enter a subject.");
+      } else if (subject.length > ADMIN_MESSAGE_SUBJECT_MAX) {
+        errors.push("Subject must be " + ADMIN_MESSAGE_SUBJECT_MAX + " characters or fewer.");
+      }
+      if (!body) {
+        errors.push("Enter a message.");
+      } else if (body.length > ADMIN_MESSAGE_BODY_MAX) {
+        errors.push("Message must be " + ADMIN_MESSAGE_BODY_MAX + " characters or fewer.");
+      }
+
+      return {
+        type: type,
+        recipientId: recipientId,
+        subject: subject,
+        body: body,
+        errors: errors,
+        valid: errors.length === 0
+      };
+    }
+
+    function adminMessageRecipientLabel(type, recipientName) {
+      if (normalizeAdminMessageForm({ type: type }).type === "announcement") {
+        return "All approved members";
+      }
+      const name = String(recipientName || "").trim();
+      return name || "Selected approved account";
+    }
+
+    function adminMessageRecipientRowVisible(type) {
+      return normalizeAdminMessageForm({ type: type }).type === "direct";
+    }
+
+    /* Dropdown options read "Name (email)" so two approved members who
+       share a name stay distinguishable. Blank fields degrade to the
+       email alone, then to a neutral label. */
+    function formatAdminMessageRecipientOption(name, email) {
+      const cleanName = String(name == null ? "" : name).trim();
+      const cleanEmail = String(email == null ? "" : email).trim();
+      if (cleanName && cleanEmail) return cleanName + " (" + cleanEmail + ")";
+      if (cleanName) return cleanName;
+      if (cleanEmail) return cleanEmail;
+      return "Approved account";
+    }
+
+    function buildAdminMessagePreview(form, recipientName) {
+      const normalized = normalizeAdminMessageForm(form);
+      return {
+        type: normalized.type,
+        recipientId: normalized.recipientId,
+        audience: adminMessageRecipientLabel(normalized.type, recipientName),
+        subject: normalized.subject,
+        body: normalized.body,
+        valid: normalized.valid,
+        errors: normalized.errors.slice()
+      };
+    }
+
+    function isMessagePreviewCurrent(preview, form) {
+      if (!preview || preview.valid !== true) return false;
+      const normalized = normalizeAdminMessageForm(form);
+      if (!normalized.valid) return false;
+      return preview.type === normalized.type &&
+        preview.recipientId === normalized.recipientId &&
+        preview.subject === normalized.subject &&
+        preview.body === normalized.body;
+    }
+
+    function adminMessageRequiresConfirmation(type) {
+      return normalizeAdminMessageForm({ type: type }).type === "announcement";
+    }
+
+    function formatMessageDate(value) {
+      if (!value) return "";
+      const date = new Date(value);
+      if (Number.isNaN(date.getTime())) return String(value);
+      return date.toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+        year: "numeric"
+      });
+    }
+
+    /* Message content is always written with textContent so any markup a
+       sender typed stays literal text in a reader's browser. */
+    function renderAdminMessagePreview(container, preview) {
+      if (!container) return false;
+      container.replaceChildren();
+      if (!preview || preview.valid !== true) {
+        container.hidden = true;
+        return false;
+      }
+
+      const audience = document.createElement("div");
+      audience.className = "admin-message-preview-audience";
+      audience.textContent = "To: " + preview.audience;
+
+      const subject = document.createElement("h4");
+      subject.className = "admin-message-preview-subject";
+      subject.textContent = preview.subject;
+
+      const body = document.createElement("div");
+      body.className = "admin-message-preview-body";
+      body.textContent = preview.body;
+
+      container.appendChild(audience);
+      container.appendChild(subject);
+      container.appendChild(body);
+      container.hidden = false;
+      return true;
+    }
+
+    function renderMemberMessages(container, rows) {
+      if (!container) return;
+      const list = Array.isArray(rows) ? rows : [];
+      container.replaceChildren();
+
+      if (!list.length) {
+        const empty = document.createElement("div");
+        empty.className = "messages-empty";
+        empty.textContent = "No messages yet.";
+        container.appendChild(empty);
+        return;
+      }
+
+      list.forEach(function(row) {
+        const isAnnouncement = String(row.type || "").trim().toLowerCase() === "announcement";
+        const stamp = formatMessageDate(row.created_at);
+
+        const card = document.createElement("article");
+        card.className = "member-message";
+
+        const meta = document.createElement("div");
+        meta.className = "member-message-meta";
+        meta.textContent = (isAnnouncement ? "Announcement" : "Direct message") +
+          (stamp ? " · " + stamp : "");
+
+        const subject = document.createElement("h3");
+        subject.className = "member-message-subject";
+        subject.textContent = String(row.subject || "");
+
+        const body = document.createElement("div");
+        body.className = "member-message-body";
+        body.textContent = String(row.body || "");
+
+        card.appendChild(meta);
+        card.appendChild(subject);
+        card.appendChild(body);
+        container.appendChild(card);
+      });
+    }
+    /* MESSAGES_HELPERS_END */
+
+    let adminMessageRecipients = [];
+    let adminMessageCurrentPreview = null;
+
+    function readAdminMessageType() {
+      const checked = document.querySelector('input[name="adminMessageType"]:checked');
+      return checked ? String(checked.value || "direct").toLowerCase() : "direct";
+    }
+
+    function readAdminMessageForm() {
+      const recipient = document.getElementById("adminMessageRecipient");
+      const subject = document.getElementById("adminMessageSubject");
+      const body = document.getElementById("adminMessageBody");
+      return {
+        type: readAdminMessageType(),
+        recipientId: recipient ? recipient.value : "",
+        subject: subject ? subject.value : "",
+        body: body ? body.value : ""
+      };
+    }
+
+    function adminMessageRecipientName(recipientId) {
+      const match = adminMessageRecipients.find(function(row) {
+        return String(row.id) === String(recipientId);
+      });
+      if (!match) return "";
+      return String(match.name || match.email || "").trim();
+    }
+
+    function syncAdminMessageSendButton() {
+      const button = document.getElementById("adminMessageSendButton");
+      if (!button) return;
+      button.disabled = !isMessagePreviewCurrent(adminMessageCurrentPreview, readAdminMessageForm());
+    }
+
+    function invalidateAdminMessagePreview() {
+      adminMessageCurrentPreview = null;
+      renderAdminMessagePreview(document.getElementById("adminMessagePreview"), null);
+      syncAdminMessageSendButton();
+    }
+
+    function syncAdminMessageMode() {
+      const visible = adminMessageRecipientRowVisible(readAdminMessageType());
+      const row = document.getElementById("adminMessageRecipientRow");
+      const select = document.getElementById("adminMessageRecipient");
+
+      if (row) row.hidden = !visible;
+      if (select) {
+        select.disabled = !visible;
+        if (!visible) select.value = "";
+      }
+      invalidateAdminMessagePreview();
+    }
+
+    async function loadAdminMessageRecipients() {
+      if (!isAdminUser()) return;
+      const token = getStoredToken();
+      const select = document.getElementById("adminMessageRecipient");
+      const message = document.getElementById("adminMessagesMessage");
+      if (!token || !select) return;
+
+      const previous = select.value;
+      select.replaceChildren();
+      const loading = document.createElement("option");
+      loading.value = "";
+      loading.textContent = "Loading approved accounts...";
+      select.appendChild(loading);
+
+      try {
+        const response = await fetch(
+          SUPABASE_URL + "/rest/v1/rpc/admin_list_message_recipients",
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "apikey": SUPABASE_PUBLISHABLE_KEY,
+              "Authorization": "Bearer " + token
+            },
+            body: "{}"
+          }
+        );
+        if (!response.ok) throw new Error(await response.text());
+
+        const rows = await response.json();
+        adminMessageRecipients = Array.isArray(rows) ? rows : [];
+
+        select.replaceChildren();
+        const placeholder = document.createElement("option");
+        placeholder.value = "";
+        placeholder.textContent = adminMessageRecipients.length
+          ? "Select an approved account…"
+          : "No approved accounts available.";
+        select.appendChild(placeholder);
+
+        adminMessageRecipients.forEach(function(row) {
+          const option = document.createElement("option");
+          option.value = String(row.id || "");
+          option.textContent = formatAdminMessageRecipientOption(row.name, row.email);
+          select.appendChild(option);
+        });
+
+        if (previous && adminMessageRecipients.some(function(row) {
+          return String(row.id) === previous;
+        })) {
+          select.value = previous;
+        }
+        if (message && !select.value) message.textContent = "";
+      } catch (error) {
+        console.error("Admin message recipients error:", error);
+        adminMessageRecipients = [];
+        select.replaceChildren();
+        const failed = document.createElement("option");
+        failed.value = "";
+        failed.textContent = "Unable to load approved accounts.";
+        select.appendChild(failed);
+        if (message) message.textContent = "Unable to load approved accounts.";
+      }
+    }
+
+    function previewAdminMessage() {
+      if (!isAdminUser()) return;
+      const message = document.getElementById("adminMessagesMessage");
+      const normalized = normalizeAdminMessageForm(readAdminMessageForm());
+
+      if (!normalized.valid) {
+        invalidateAdminMessagePreview();
+        if (message) message.textContent = normalized.errors[0];
+        return;
+      }
+
+      adminMessageCurrentPreview = buildAdminMessagePreview(
+        normalized,
+        adminMessageRecipientName(normalized.recipientId)
+      );
+      renderAdminMessagePreview(document.getElementById("adminMessagePreview"), adminMessageCurrentPreview);
+      syncAdminMessageSendButton();
+      if (message) message.textContent = "Preview ready. Review it below, then send.";
+    }
+
+    async function sendAdminMessage() {
+      if (!isAdminUser()) return;
+      const token = getStoredToken();
+      const message = document.getElementById("adminMessagesMessage");
+      const button = document.getElementById("adminMessageSendButton");
+      if (!token || !message || !button) return;
+
+      const normalized = normalizeAdminMessageForm(readAdminMessageForm());
+      if (!normalized.valid) {
+        message.textContent = normalized.errors[0];
+        return;
+      }
+
+      if (!isMessagePreviewCurrent(adminMessageCurrentPreview, normalized)) {
+        message.textContent = "Preview your message before sending.";
+        syncAdminMessageSendButton();
+        return;
+      }
+
+      if (adminMessageRequiresConfirmation(normalized.type) &&
+          !confirm("Send this announcement to every approved member?")) {
+        message.textContent = "Announcement cancelled. Nothing was sent.";
+        return;
+      }
+
+      button.disabled = true;
+      message.textContent = "Sending message...";
+
+      try {
+        const response = await fetch(
+          SUPABASE_URL + "/rest/v1/rpc/admin_send_message",
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "apikey": SUPABASE_PUBLISHABLE_KEY,
+              "Authorization": "Bearer " + token
+            },
+            body: JSON.stringify({
+              p_type: normalized.type,
+              p_recipient_id: normalized.type === "announcement" ? null : normalized.recipientId,
+              p_subject: normalized.subject,
+              p_body: normalized.body
+            })
+          }
+        );
+        if (!response.ok) throw new Error(await response.text());
+
+        message.textContent = normalized.type === "announcement"
+          ? "Announcement sent to every approved member."
+          : "Direct message sent.";
+        resetAdminMessageComposer();
+      } catch (error) {
+        console.error("Admin message send error:", error);
+        message.textContent = "Unable to send the message. Your text is still here; try again.";
+      } finally {
+        syncAdminMessageSendButton();
+      }
+    }
+
+    function resetAdminMessageComposer() {
+      const subject = document.getElementById("adminMessageSubject");
+      const body = document.getElementById("adminMessageBody");
+      if (subject) subject.value = "";
+      if (body) body.value = "";
+
+      const directRadio = document.querySelector('input[name="adminMessageType"][value="direct"]');
+      if (directRadio) directRadio.checked = true;
+
+      syncAdminMessageMode();
+    }
+
+    async function loadMemberMessages() {
+      const token = getStoredToken();
+      const list = document.getElementById("memberMessagesList");
+      const message = document.getElementById("memberMessagesMessage");
+      if (!token || !list) return;
+
+      if (message) message.textContent = "";
+      const loading = document.createElement("div");
+      loading.className = "messages-empty";
+      loading.textContent = "Loading messages...";
+      list.replaceChildren(loading);
+
+      try {
+        const response = await fetch(
+          SUPABASE_URL + "/rest/v1/messages?select=id,type,subject,body,created_at&order=created_at.desc&limit=100",
+          {
+            headers: {
+              "apikey": SUPABASE_PUBLISHABLE_KEY,
+              "Authorization": "Bearer " + token
+            }
+          }
+        );
+        if (!response.ok) throw new Error(await response.text());
+
+        const rows = await response.json();
+        renderMemberMessages(list, Array.isArray(rows) ? rows : []);
+      } catch (error) {
+        console.error("Member messages load error:", error);
+        renderMemberMessages(list, []);
+        if (message) message.textContent = "Unable to load messages. Please try again.";
       }
     }
 
@@ -7408,6 +7963,7 @@ Pafollow nadin sa page "Jayro Chords" for more updates 😊`;
         setlists: document.getElementById("adminManageSetlistsSection"),
         facebook: document.getElementById("adminManageFacebookSection"),
         login: document.getElementById("adminManageLoginSection"),
+        messages: document.getElementById("adminManageMessagesSection"),
         note: document.getElementById("adminManageNoteSection")
       };
       const tabs = {
@@ -7418,6 +7974,7 @@ Pafollow nadin sa page "Jayro Chords" for more updates 😊`;
         setlists: document.getElementById("adminManageSetlistsTab"),
         facebook: document.getElementById("adminManageFacebookTab"),
         login: document.getElementById("adminManageLoginTab"),
+        messages: document.getElementById("adminManageMessagesTab"),
         note: document.getElementById("adminManageNoteTab")
       };
 
@@ -7434,6 +7991,7 @@ Pafollow nadin sa page "Jayro Chords" for more updates 😊`;
       if (section === "setlists") loadAdminSetlists();
       if (section === "facebook") loadAdminFacebookFollowers();
       if (section === "login") loadAdminLoginActivity();
+      if (section === "messages") loadAdminMessageRecipients();
       if (section === "note") loadAdminSiteNote();
     }
 
@@ -9221,7 +9779,9 @@ Pafollow nadin sa page "Jayro Chords" for more updates 😊`;
       link.addEventListener("click", function(event) {
         event.preventDefault();
         closeMobileNav();
-        if (link.getAttribute("data-member-view") === "setlists") showSetlists();
+        const destination = link.getAttribute("data-member-view");
+        if (destination === "setlists") showSetlists();
+        else if (destination === "messages") showMessages();
         else showLibrary();
       });
     });
@@ -9386,6 +9946,21 @@ Pafollow nadin sa page "Jayro Chords" for more updates 😊`;
       setAdminManageSection("note");
     });
     document.getElementById("adminSaveSiteNoteButton").addEventListener("click", saveAdminSiteNote);
+    document.getElementById("adminManageMessagesTab").addEventListener("click", function() {
+      setAdminManageSection("messages");
+    });
+    document.getElementById("adminMessagePreviewButton").addEventListener("click", previewAdminMessage);
+    document.getElementById("adminMessageSendButton").addEventListener("click", sendAdminMessage);
+    document.querySelectorAll('input[name="adminMessageType"]').forEach(function(radio) {
+      radio.addEventListener("change", syncAdminMessageMode);
+    });
+    ["adminMessageRecipient", "adminMessageSubject", "adminMessageBody"].forEach(function(fieldId) {
+      const field = document.getElementById(fieldId);
+      if (!field) return;
+      field.addEventListener("input", invalidateAdminMessagePreview);
+      field.addEventListener("change", invalidateAdminMessagePreview);
+    });
+    document.getElementById("refreshMemberMessagesButton").addEventListener("click", loadMemberMessages);
     document.getElementById("adminAccessSearch").addEventListener("input", loadAdminAccessRequests);
     document.getElementById("adminFacebookSearch").addEventListener("input", loadAdminFacebookFollowers);
     document.getElementById("adminLoginSearch").addEventListener("input", loadAdminLoginActivity);

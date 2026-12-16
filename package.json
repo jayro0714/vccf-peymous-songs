@@ -1,0 +1,8 @@
+{
+  "name": "jayro-chords-messages",
+  "private": true,
+  "description": "Jayro Chords in-app messaging feature tests.",
+  "scripts": {
+    "test": "node --test tests/"
+  }
+}

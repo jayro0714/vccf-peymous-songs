@@ -4438,6 +4438,9 @@
     @media (prefers-reduced-motion: reduce) {
       #homePrimaryNav a, #songs .song, #songs .view-chords-button { transition: none; }
     }
+  /* The short fullscreen label only appears on narrow phones */
+  #songPage #setlistFullscreenButton .setlist-fullscreen-mobile-label { display: none; }
+
   @media (max-width: 600px) {
     #songPage .song-reader-body { padding-inline: 14px; }
     #songPage #songTitle {
@@ -4510,12 +4513,83 @@
       line-height: 1.5;
     }
     #songPage .song-feedback { margin-top: 0; }
+
+    /* Keep the fullscreen toggle compact on narrow phones */
+    #songPage #setlistFullscreenButton .setlist-fullscreen-label { display: none; }
+    #songPage #setlistFullscreenButton .setlist-fullscreen-mobile-label { display: inline; }
+
+    /* Compact fullscreen reading on phones */
+    #songPage.setlist-fullscreen .song-reader-body { padding: 6px 10px 34px; }
+    #songPage.setlist-fullscreen #setlistPlaybackControls { gap: 4px; padding: 5px 6px; }
+    #songPage.setlist-fullscreen #setlistPlaybackControls button {
+      flex: 1 1 0;
+      min-width: 0;
+      min-height: 40px;
+      padding-inline: 4px;
+      font-size: 11px;
+      line-height: 1.1;
+    }
+    #songPage.setlist-fullscreen #songTitle { margin: 10px 0 8px; font-size: 22px; }
+    #songPage.setlist-fullscreen .transpose { margin-bottom: 8px; padding: 7px 9px; }
+    #songPage.setlist-fullscreen #chords { padding: 12px 10px; font-size: 14px; line-height: 1.5; }
   }
 
   @media (min-width: 601px) and (max-width: 900px) {
     #songPage #songTitle { font-size: 34px; }
     #songPage .transpose { flex-wrap: wrap; gap: 9px; }
     #songPage #chords { padding: 21px; line-height: 1.7; }
+  }
+
+  /* =====================================================
+     SETLIST FULLSCREEN READER
+     Hides chrome around the chord sheet while setlist
+     playback stays available. Scoped to #songPage.
+  ===================================================== */
+  #songPage.setlist-fullscreen {
+    position: fixed;
+    inset: 0;
+    z-index: 600;
+    display: block;
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    max-height: none;
+    min-height: 100%;
+    margin: 0;
+    padding: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+    background: var(--jc-page, #0f172a);
+    color: var(--jc-text, #f8fafc);
+  }
+
+  #songPage.setlist-fullscreen .song-page-header { display: none; }
+  #songPage.setlist-fullscreen .song-navigation { display: none; }
+  #songPage.setlist-fullscreen .song-feedback { display: none; }
+  #songPage.setlist-fullscreen .site-footer { display: none; }
+
+  #songPage.setlist-fullscreen .song-reader-body {
+    width: min(100%, 1080px);
+    padding: 10px 24px 48px;
+  }
+
+  #songPage.setlist-fullscreen #setlistPlaybackControls {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    justify-content: center;
+    min-height: 0;
+    margin: 0;
+    border-radius: 0;
+  }
+
+  #songPage.setlist-fullscreen #songTitle { margin: 14px 0 12px; }
+
+  #songPage.setlist-fullscreen #chords {
+    width: 100%;
+    max-width: none;
   }
 </style>
 
@@ -5219,6 +5293,16 @@
       <span id="setlistPlaybackStatus" aria-live="polite"></span>
       <button id="setlistNextButton" type="button">Next →</button>
       <button id="printSetlistButton" type="button">Save as PDF</button>
+      <button
+        id="setlistFullscreenButton"
+        type="button"
+        aria-label="Enter full screen"
+        aria-pressed="false"
+        title="Enter full screen"
+      >
+        ⛶ <span class="setlist-fullscreen-label">Full Screen</span>
+        <span class="setlist-fullscreen-mobile-label">Full</span>
+      </button>
       <button id="stopSetlistButton" type="button">Stop Setlist</button>
     </div>
 
@@ -7812,9 +7896,54 @@ Pafollow nadin sa page "Jayro Chords" for more updates 😊`;
     }
 
     function stopSetlistPlayback() {
+      exitSetlistFullscreen();
       setlistNavigationRequestId++;
       setlistPlayback = null;
       updateSetlistPlaybackControls();
+    }
+
+    function isSetlistFullscreenActive() {
+      const page = document.getElementById("songPage");
+      return !!page && page.classList.contains("setlist-fullscreen");
+    }
+
+    function toggleSetlistFullscreen() {
+      const page = document.getElementById("songPage");
+      if (!page) return;
+      const active = page.classList.toggle("setlist-fullscreen");
+      const button = document.getElementById("setlistFullscreenButton");
+      if (button) {
+        const label = active ? "Exit full screen" : "Enter full screen";
+        button.setAttribute("aria-pressed", active ? "true" : "false");
+        button.setAttribute("aria-label", label);
+        button.setAttribute("title", label);
+        const text = active ? "Exit Full Screen" : "Enter Full Screen";
+        const shortText = active ? "Exit" : "Full";
+        const desktopLabel = button.querySelector(".setlist-fullscreen-label");
+        if (desktopLabel) desktopLabel.textContent = text;
+        const mobileLabel = button.querySelector(".setlist-fullscreen-mobile-label");
+        if (mobileLabel) mobileLabel.textContent = shortText;
+      }
+      if (active) window.scrollTo(0, 0);
+    }
+
+    function exitSetlistFullscreen() {
+      const page = document.getElementById("songPage");
+      if (page) page.classList.remove("setlist-fullscreen");
+      const button = document.getElementById("setlistFullscreenButton");
+      if (button) {
+        button.setAttribute("aria-pressed", "false");
+        button.setAttribute("aria-label", "Enter full screen");
+        button.setAttribute("title", "Enter full screen");
+        const desktopLabel = button.querySelector(".setlist-fullscreen-label");
+        if (desktopLabel) desktopLabel.textContent = "Enter Full Screen";
+        const mobileLabel = button.querySelector(".setlist-fullscreen-mobile-label");
+        if (mobileLabel) mobileLabel.textContent = "Full";
+      }
+    }
+
+    function handleSetlistFullscreenKeydown(event) {
+      if (event.key === "Escape" && isSetlistFullscreenActive()) exitSetlistFullscreen();
     }
 
     async function printSetlist() {
@@ -7923,6 +8052,8 @@ Pafollow nadin sa page "Jayro Chords" for more updates 😊`;
     document.getElementById("setlistNextButton").addEventListener("click", playSetlistNext);
     document.getElementById("printSetlistButton").addEventListener("click", printSetlist);
     document.getElementById("stopSetlistButton").addEventListener("click", stopSetlistPlayback);
+    document.getElementById("setlistFullscreenButton").addEventListener("click", toggleSetlistFullscreen);
+    document.addEventListener("keydown", handleSetlistFullscreenKeydown);
     document.getElementById("setlistList").addEventListener("click", function(event) {
       const button = event.target.closest("[data-setlist-action]");
       if (!button) return;

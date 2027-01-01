@@ -866,119 +866,6 @@
       .admin-setlists-table tbody tr:last-child td { border-bottom: 0; }
     }
 
-    .song-alphabet .christmas-alphabet-filter {
-      position: relative;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 36px;
-      min-width: 36px;
-      height: 32px;
-      padding: 5px;
-      overflow: visible;
-      border: 1px solid #b94a52;
-      border-radius: 8px;
-      background: linear-gradient(135deg, #7d1f2c, #aa3340 58%, #713047);
-      box-shadow: 0 2px 8px rgba(106, 20, 34, .28);
-      vertical-align: middle;
-    }
-    .song-alphabet .christmas-alphabet-filter::after {
-      position: absolute;
-      top: -7px;
-      right: -4px;
-      z-index: 3;
-      content: "✧";
-      color: #58d6e0;
-      font-size: 10px;
-      line-height: 1;
-      text-shadow: 0 0 5px rgba(40, 199, 215, .85);
-      animation: christmasTwinkle 2.2s ease-in-out infinite;
-      pointer-events: none;
-    }
-    .christmas-ice-crystals { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
-    .christmas-ice-crystal {
-      position: absolute;
-      width: 8px;
-      height: 8px;
-      overflow: visible;
-      color: #58d6e0;
-      opacity: .8;
-      filter: drop-shadow(0 0 2px rgba(40, 199, 215, .85));
-      animation: christmasIceCrystal 2.6s ease-in-out infinite;
-    }
-    .christmas-ice-crystal:first-child { top: 1px; left: 1px; }
-    .christmas-ice-crystal:last-child { right: 1px; bottom: 1px; width: 7px; height: 7px; animation-delay: 1.3s; }
-    @keyframes christmasIceCrystal {
-      0%, 100% { opacity: .45; transform: rotate(-12deg) scale(.78); }
-      50% { opacity: 1; transform: rotate(24deg) scale(1.08); }
-    }
-    @keyframes christmasTwinkle {
-      0%, 100% { opacity: .45; transform: scale(.8) rotate(-12deg); }
-      50% { opacity: 1; transform: scale(1.15) rotate(12deg); }
-    }
-    .christmas-page-decorations {
-      position: fixed;
-      inset: 0;
-      z-index: 20;
-      overflow: hidden;
-      visibility: hidden;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity .25s ease, visibility .25s ease;
-    }
-    #libraryView .christmas-page-decorations { visibility: visible; opacity: 1; }
-    .christmas-page-snowflake {
-      position: absolute;
-      left: var(--left);
-      top: var(--rest);
-      color: #58d6e0;
-      font-size: var(--size);
-      line-height: 1;
-      opacity: .16;
-      transform: translateX(-50%);
-      text-shadow: 0 0 10px rgba(40, 199, 215, .32);
-      user-select: none;
-    }
-    body.light-mode .christmas-page-snowflake {
-      color: #168b9b;
-      text-shadow: 0 0 4px rgba(22, 139, 155, .22);
-    }
-    body.light-mode .song-alphabet .christmas-alphabet-filter::after {
-      color: #168b9b;
-      text-shadow: 0 0 4px rgba(22, 139, 155, .48);
-    }
-    body.light-mode .christmas-ice-crystal {
-      color: #168b9b;
-      filter: drop-shadow(0 0 2px rgba(22, 139, 155, .55));
-    }
-    #libraryView .christmas-page-snowflake {
-      top: -10vh;
-      opacity: .24;
-      animation: christmasPageSnowfall var(--duration) linear var(--delay) infinite;
-    }
-    @keyframes christmasPageSnowfall {
-      0% { transform: translate3d(-50%, -8vh, 0) rotate(0); opacity: 0; }
-      12%, 82% { opacity: .24; }
-      100% { transform: translate3d(calc(-50% + var(--drift)), 112vh, 0) rotate(280deg); opacity: 0; }
-    }
-    @media (prefers-reduced-motion: reduce) {
-      #libraryView .christmas-page-snowflake { animation: none; top: var(--rest); opacity: .16; transform: translateX(-50%); }
-      .christmas-page-decorations { transition: none; }
-    }
-    .song-alphabet .christmas-alphabet-filter:hover,
-    .song-alphabet .christmas-alphabet-filter:focus-visible,
-    .song-alphabet .christmas-alphabet-filter[aria-pressed="true"] {
-      border-color: #58d6e0;
-      box-shadow: 0 0 0 2px rgba(40, 199, 215, .22), 0 3px 9px rgba(106, 20, 34, .3);
-      outline: none;
-    }
-    .christmas-filter-icon { position: relative; z-index: 1; width: 21px; height: 21px; flex: 0 0 21px; }
-    @media (prefers-reduced-motion: reduce) {
-      .song-alphabet .christmas-alphabet-filter::after,
-      .christmas-ice-crystal { animation: none; }
-    }
-    body.light-mode .song-alphabet .christmas-alphabet-filter { color: #fffaf5 !important; }
-
     .song-alphabet {
       display: flex;
       align-items: center;
@@ -3209,7 +3096,6 @@
     }
     .song-alphabet button:hover { background: var(--jc-surface-soft); color: var(--jc-text); }
     .song-alphabet button.active { background: var(--jc-accent); border-color: var(--jc-accent); color: #fff; }
-    .song-alphabet button.christmas-alphabet-filter { width: 36px; min-width: 36px; height: 32px; min-height: 32px; padding: 3px; flex: 0 0 36px; }
     #message { margin: 20px 0; padding: 16px; color: var(--jc-muted); }
 
     #setlistsPanel, #setlistPlaybackControls {
@@ -3780,6 +3666,14 @@
     }
     .song-alphabet button:hover { background: var(--jc-surface-raised); color: var(--jc-text); }
     .song-alphabet button.active { background: var(--jc-accent); color: #fff; }
+    /* Plain-text filter button: keep the label on one line and give it room
+       in the mobile 7-column alphabet grid. */
+    #homeChristmasFilter {
+      flex: 0 0 auto;
+      min-width: max-content;
+      white-space: nowrap;
+      grid-column: span 2;
+    }
     .library-result-bar {
       display: flex;
       justify-content: space-between;
@@ -4908,15 +4802,6 @@
     </div>
 
     <main id="libraryView" class="app-view app-view-library" aria-label="Song Library">
-      <div id="christmasPageDecorations" class="christmas-page-decorations" aria-hidden="true">
-        <span class="christmas-page-snowflake" style="--left:10%;--rest:17%;--size:70px;--duration:23s;--delay:-9s;--drift:18px;">❄</span>
-        <span class="christmas-page-snowflake" style="--left:25%;--rest:62%;--size:60px;--duration:29s;--delay:-21s;--drift:-16px;">❄</span>
-        <span class="christmas-page-snowflake" style="--left:40%;--rest:34%;--size:78px;--duration:25s;--delay:-14s;--drift:20px;">❄</span>
-        <span class="christmas-page-snowflake" style="--left:55%;--rest:78%;--size:64px;--duration:28s;--delay:-5s;--drift:-18px;">❄</span>
-        <span class="christmas-page-snowflake" style="--left:70%;--rest:24%;--size:73px;--duration:24s;--delay:-17s;--drift:16px;">❄</span>
-        <span class="christmas-page-snowflake" style="--left:85%;--rest:54%;--size:60px;--duration:30s;--delay:-12s;--drift:-20px;">❄</span>
-        <span class="christmas-page-snowflake" style="--left:95%;--rest:38%;--size:75px;--duration:26s;--delay:-23s;--drift:14px;">❄</span>
-      </div>
     </main>
     <section id="setlistsView" class="app-view app-view-setlists" aria-label="Setlists" style="display:none;"></section>
 
@@ -8989,8 +8874,8 @@ Pafollow nadin sa page "Jayro Chords" for more updates 😊`;
         const christmasFilter = document.createElement("button");
         christmasFilter.id = "homeChristmasFilter";
         christmasFilter.type = "button";
-        christmasFilter.className = "christmas-alphabet-filter";
-        christmasFilter.innerHTML = '<svg class="christmas-filter-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 16.4C6.5 9.2 11.6 4.1 19.7 2.5c-1.6 4.1-.7 8.3 2 11.2L4 16.4Z" fill="#d9404b"/><path d="M2.2 16.1c5.8-.9 12.4-2.1 19.8-2.7l1.2 4.2c-7.5.4-14.2 1.6-19.8 3.2l-1.2-4.7Z" fill="#fff7ed"/><circle cx="19.5" cy="3.1" r="2.4" fill="#fff7ed"/></svg><span class="christmas-ice-crystals" aria-hidden="true"><svg class="christmas-ice-crystal" viewBox="0 0 16 16"><path d="M8 1v14M2 4.5l12 7M14 4.5l-12 7M8 1 6 3M8 1l2 2M8 15l-2-2M8 15l2-2M2 4.5l2 .2M2 4.5l.5 2M14 4.5l-2 .2M14 4.5l-.5 2M2 11.5l2-.2M2 11.5l.5-2M14 11.5l-2-.2M14 11.5l-.5-2" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="christmas-ice-crystal" viewBox="0 0 16 16"><path d="M8 1v14M2 4.5l12 7M14 4.5l-12 7M8 1 6 3M8 1l2 2M8 15l-2-2M8 15l2-2M2 4.5l2 .2M2 4.5l.5 2M14 4.5l-2 .2M14 4.5l-.5 2M2 11.5l2-.2M2 11.5l.5-2M14 11.5l-2-.2M14 11.5l-.5-2" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/></svg></span>';
+        christmasFilter.className = selectedHomeChristmas ? "active" : "";
+        christmasFilter.textContent = "Christmas";
         christmasFilter.setAttribute("aria-pressed", selectedHomeChristmas ? "true" : "false");
         christmasFilter.setAttribute("aria-label", "Christmas songs (3 songs)");
         christmasFilter.setAttribute("title", "Christmas Songs (3 songs)");
